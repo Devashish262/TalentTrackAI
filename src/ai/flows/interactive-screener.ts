@@ -102,10 +102,9 @@ export async function startInterview(
     },
     {
       model: input.resume
-        ? ai.getModel('gemini-2.5-flash', {
-            tools: [ai.tool('googleai/media-retrieval')],
-          })
-        : 'gemini-2.5-flash',
+        ? 'googleai/gemini-2.5-flash'
+        : 'googleai/gemini-2.5-flash',
+      tools: input.resume ? [ai.tool('googleai/media-retrieval')] : [],
     }
   );
   const firstMessage: InterviewMessage = {
@@ -155,10 +154,9 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
   else {
     const { output: nextQuestion } = await nextQuestionPrompt(state, {
       model: state.resume
-        ? ai.getModel('gemini-2.5-flash', {
-            tools: [ai.tool('googleai/media-retrieval')],
-          })
-        : 'gemini-2.5-flash',
+        ? 'googleai/gemini-2.5-flash'
+        : 'googleai/gemini-2.5-flash',
+      tools: state.resume ? [ai.tool('googleai/media-retrieval')] : [],
     });
 
     const nextMessage: InterviewMessage = {
