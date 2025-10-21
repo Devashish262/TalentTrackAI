@@ -53,8 +53,8 @@ const nextQuestionPrompt = ai.definePrompt({
 
   So far, the conversation has been:
   {{#each messages}}
-  {{#if (eq role 'model')}}Interviewer: {{content}}{{/if}}
-  {{#if (eq role 'user')}}Candidate: {{content}}{{/if}}
+  {{#if (eq role "model")}}Interviewer: {{content}}{{/if}}
+  {{#if (eq role "user")}}Candidate: {{content}}{{/if}}
   {{/each}}
   
   Your task is to ask the next relevant interview question. Do not repeat previous questions.`,
