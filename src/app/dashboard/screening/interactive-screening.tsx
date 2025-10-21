@@ -39,10 +39,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   startInterview,
   postAnswer,
+} from "@/ai/flows/interactive-screener";
+import { 
   type InterviewState,
   type InterviewMessage,
   type InterviewEvaluation,
-} from "@/ai/flows/interactive-screener";
+ } from "@/ai/flows/interactive-screener-types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const formSchema = z.object({

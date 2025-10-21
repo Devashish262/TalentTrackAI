@@ -8,52 +8,17 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
+import {
+  InterviewMessage,
+  InterviewMessageSchema,
+  InterviewStateSchema,
+  InterviewEvaluationSchema,
+  StartInterviewInputSchema,
+  InterviewState,
+} from './interactive-screener-types';
 
 const NUMBER_OF_QUESTIONS = 4;
-
-// Define the shape of a single message in the interview
-export const InterviewMessageSchema = z.object({
-  role: z.enum(['user', 'model']),
-  content: z.string(),
-});
-export type InterviewMessage = z.infer<typeof InterviewMessageSchema>;
-
-// Define the shape of the evaluation at the end of the interview
-export const InterviewEvaluationSchema = z.object({
-  overallAssessment: z
-    .string()
-    .describe('A comprehensive, overall assessment of the candidate.'),
-  detailedFeedback: z
-    .array(
-      z.object({
-        question: z.string().describe('The interview question that was asked.'),
-        answer: z.string().describe("The candidate's answer."),
-        feedback: z
-          .string()
-          .describe(
-            'Constructive feedback on the candidate\'s answer based on the rubric.'
-          ),
-      })
-    )
-    .describe('Detailed, question-by-question feedback.'),
-});
-export type InterviewEvaluation = z.infer<typeof InterviewEvaluationSchema>;
-
-// Define the state of the interview, which is passed between turns
-export const InterviewStateSchema = z.object({
-  jobDescription: z.string(),
-  resume: z.string().optional(),
-  messages: z.array(InterviewMessageSchema),
-  evaluation: InterviewEvaluationSchema.optional(),
-});
-export type InterviewState = z.infer<typeof InterviewStateSchema>;
-
-// Input for starting the interview
-const StartInterviewInputSchema = z.object({
-  jobDescription: z.string(),
-  resume: z.string().optional().describe("The candidate's resume as a data URI string."),
-});
 
 // ~~~ AI PROMPTS ~~~
 
@@ -127,88 +92,79 @@ const evaluationPrompt = ai.definePrompt({
 
 // ~~~ AI FLOWS ~~~
 
-export const startInterview = ai.defineFlow(
-  {
-    name: 'startInterviewFlow',
-    inputSchema: StartInterviewInputSchema,
-    outputSchema: InterviewStateSchema,
-  },
-  async (input) => {
-    const { output: firstQuestion } = await firstQuestionPrompt({
-        ...input,
-        resume: input.resume ? 'Resume is attached' : undefined,
-    }, {
-        model: ai.getModel('googleai/gemini-2.5-flash', {
-            tools: input.resume ? [ai.tool('googleai/media-retrieval')] : []
-        }),
-    });
-    const firstMessage: InterviewMessage = {
-      role: 'model',
-      content: firstQuestion,
-    };
-    return {
+export async function startInterview(
+  input: z.infer<typeof StartInterviewInputSchema>
+): Promise<InterviewState> {
+  const { output: firstQuestion } = await firstQuestionPrompt(
+    {
       ...input,
-      messages: [firstMessage],
+      resume: input.resume ? 'Resume is attached' : undefined,
+    },
+    {
+      model: ai.getModel('googleai/gemini-2.5-flash', {
+        tools: input.resume ? [ai.tool('googleai/media-retrieval')] : [],
+      }),
+    }
+  );
+  const firstMessage: InterviewMessage = {
+    role: 'model',
+    content: firstQuestion,
+  };
+  return {
+    ...input,
+    messages: [firstMessage],
+  };
+}
+
+export async function postAnswer(state: InterviewState): Promise<InterviewState> {
+  const questionsAsked = state.messages.filter(
+    (m) => m.role === 'model'
+  ).length;
+
+  // If we have asked enough questions, evaluate the interview
+  if (questionsAsked >= NUMBER_OF_QUESTIONS) {
+    const transcript: { question: string; answer: string }[] = [];
+    for (let i = 0; i < state.messages.length; i += 2) {
+      const question = state.messages[i]?.content;
+      const answer = state.messages[i + 1]?.content;
+      if (question && answer) {
+        transcript.push({ question, answer });
+      }
+    }
+
+    const { output: evaluation } = await evaluationPrompt({
+      jobDescription: state.jobDescription,
+      transcript,
+    });
+
+    const finalMessage: InterviewMessage = {
+      role: 'model',
+      content:
+        'Thank you for your time. That’s all the questions I have for now. We will be in touch with the next steps.',
+    };
+
+    return {
+      ...state,
+      messages: [...state.messages, finalMessage],
+      evaluation,
     };
   }
-);
+  // Otherwise, ask the next question
+  else {
+    const { output: nextQuestion } = await nextQuestionPrompt(state, {
+      model: ai.getModel('googleai/gemini-2.5-flash', {
+        tools: state.resume ? [ai.tool('googleai/media-retrieval')] : [],
+      }),
+    });
 
-export const postAnswer = ai.defineFlow(
-  {
-    name: 'postAnswerFlow',
-    inputSchema: InterviewStateSchema,
-    outputSchema: InterviewStateSchema,
-  },
-  async (state) => {
-    const questionsAsked = state.messages.filter(
-      (m) => m.role === 'model'
-    ).length;
+    const nextMessage: InterviewMessage = {
+      role: 'model',
+      content: nextQuestion,
+    };
 
-    // If we have asked enough questions, evaluate the interview
-    if (questionsAsked >= NUMBER_OF_QUESTIONS) {
-      const transcript: { question: string; answer: string }[] = [];
-      for (let i = 0; i < state.messages.length; i += 2) {
-        const question = state.messages[i]?.content;
-        const answer = state.messages[i + 1]?.content;
-        if (question && answer) {
-          transcript.push({ question, answer });
-        }
-      }
-
-      const { output: evaluation } = await evaluationPrompt({
-        jobDescription: state.jobDescription,
-        transcript,
-      });
-
-      const finalMessage: InterviewMessage = {
-        role: 'model',
-        content:
-          'Thank you for your time. That’s all the questions I have for now. We will be in touch with the next steps.',
-      };
-
-      return {
-        ...state,
-        messages: [...state.messages, finalMessage],
-        evaluation,
-      };
-    }
-    // Otherwise, ask the next question
-    else {
-      const { output: nextQuestion } = await nextQuestionPrompt(state, {
-         model: ai.getModel('googleai/gemini-2.5-flash', {
-            tools: state.resume ? [ai.tool('googleai/media-retrieval')] : []
-        }),
-      });
-
-      const nextMessage: InterviewMessage = {
-        role: 'model',
-        content: nextQuestion,
-      };
-
-      return {
-        ...state,
-        messages: [...state.messages, nextMessage],
-      };
-    }
+    return {
+      ...state,
+      messages: [...state.messages, nextMessage],
+    };
   }
-);
+}
