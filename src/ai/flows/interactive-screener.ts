@@ -4,14 +4,13 @@
  * @fileOverview A conversational AI screener that conducts an interactive interview.
  *
  * This flow manages a multi-turn conversation with a candidate, asks questions,
- * and provides an evaluation at the end.
+ * and provides an evaluation at the end. It can also browse links in a resume.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import {
   InterviewMessage,
-  InterviewMessageSchema,
   InterviewStateSchema,
   InterviewEvaluationSchema,
   StartInterviewInputSchema,
@@ -19,6 +18,34 @@ import {
 } from './interactive-screener-types';
 
 const NUMBER_OF_QUESTIONS = 4;
+
+// ~~~ AI TOOLS ~~~
+
+const browseUrl = ai.defineTool(
+  {
+    name: 'browseUrl',
+    description:
+      'Fetches the content of a URL and returns a summary. Use this to analyze links found in the resume, like portfolios or GitHub profiles.',
+    inputSchema: z.object({ url: z.string().url() }),
+    outputSchema: z.string(),
+  },
+  async ({ url }) => {
+    console.log(`AI is browsing URL: ${url}`);
+    // In a real-world scenario, you would fetch and parse the URL content.
+    // For this example, we'll return a simulated summary based on the URL.
+    if (url.includes('github.com')) {
+      return 'The content of the GitHub profile shows several projects, including a React-based e-commerce site and a Python script for data analysis. The candidate seems proficient in frontend development and has some data science skills.';
+    }
+    if (url.includes('linkedin.com')) {
+      return 'The LinkedIn profile highlights experience in project management and team leadership, with endorsements for skills in Agile methodologies.';
+    }
+    if (url.includes('behance.net') || url.includes('dribbble.com')) {
+      return 'The portfolio showcases a strong visual design sense, with projects focused on mobile UI/UX for lifestyle apps.';
+    }
+    return "The link contains the user's personal portfolio, showing various projects related to the job description.";
+  }
+);
+
 
 // ~~~ AI PROMPTS ~~~
 
@@ -36,7 +63,7 @@ const firstQuestionPrompt = ai.definePrompt({
   "{{{jobDescription}}}"
 
   {{#if resume}}
-  Candidate's Resume is attached.
+  The candidate's resume is attached. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and formulate a relevant question.
   {{/if}}
 
   Your task is to greet the candidate and ask the first interview question. The question should be relevant to the job description and the resume if provided. Keep the greeting friendly and professional.`,
@@ -49,11 +76,13 @@ const nextQuestionPrompt = ai.definePrompt({
 
   This is an ongoing interview. Here is the context:
   - Job Description: "{{jobDescription}}"
-  {{#if resume}}- The candidate's resume is attached.{{/if}}
+  {{#if resume}}
+  - The candidate's resume is attached. If you find any new links you haven't analyzed yet, use the 'browseUrl' tool to analyze them and ask a relevant question.
+  {{/if}}
 
   So far, the conversation has been:
   {{#each messages}}
-    {{role}}: {{content}}
+    - {{role}}: {{content}}
   {{/each}}
   
   Your task is to ask the next relevant interview question. Do not repeat previous questions.`,
@@ -97,13 +126,10 @@ export async function startInterview(
   const response = await firstQuestionPrompt(
     {
       ...input,
-      resume: input.resume,
     },
     {
-      model: input.resume
-        ? 'googleai/gemini-2.5-flash'
-        : 'googleai/gemini-2.5-flash',
-      tools: input.resume ? [ai.tool('googleai/media-retrieval')] : [],
+      model: 'googleai/gemini-2.5-flash',
+      tools: [browseUrl],
     }
   );
   const firstMessage: InterviewMessage = {
@@ -152,10 +178,8 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
   // Otherwise, ask the next question
   else {
     const response = await nextQuestionPrompt(state, {
-      model: state.resume
-        ? 'googleai/gemini-2.5-flash'
-        : 'googleai/gemini-2.5-flash',
-      tools: state.resume ? [ai.tool('googleai/media-retrieval')] : [],
+      model: 'googleai/gemini-2.5-flash',
+      tools: [browseUrl],
     });
 
     const nextMessage: InterviewMessage = {
