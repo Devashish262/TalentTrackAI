@@ -573,22 +573,20 @@ const SidebarMenuButton = React.forwardRef<
     )
 
     const button = href ? (
-      <Link href={href} passHref legacyBehavior>
-        <Slot
-          ref={ref as React.Ref<HTMLAnchorElement>}
-          data-sidebar="menu-button"
-          data-size={size}
-          data-active={isActive}
-          className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
-          {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
-        >
-          {children}
-        </Slot>
+      <Link
+        href={href}
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        data-sidebar="menu-button"
+        data-size={size}
+        data-active={isActive}
+        className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+        {...(props as Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>)}
+      >
+        {children}
       </Link>
     ) : (
       buttonContent
-    );
-
+    )
 
     if (!tooltip) {
       return button
