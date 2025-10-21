@@ -26,62 +26,95 @@ const ConversationalAIScreenerOutputSchema = z.object({
       'An overall assessment of the candidate based on their answers.'
     ),
   detailedFeedback: z
-    .record(z.string(), z.string())
-    .describe('Detailed feedback on each answer, keyed by the question.'),
+    .array(
+      z.object({
+        question: z.string(),
+        answer: z.string(),
+        feedback: z.string(),
+      })
+    )
+    .describe('Detailed feedback for each question and answer.'),
 });
 export type ConversationalAIScreenerOutput = z.infer<
   typeof ConversationalAIScreenerOutputSchema
 >;
 
-const InternalPromptInputSchema = ConversationalAIScreenerInputSchema.extend({
-  candidateAnswers: z.record(z.string(), z.string()),
+const SimulatedInterviewInputSchema = ConversationalAIScreenerInputSchema.extend({});
+
+const SimulatedInterviewOutputSchema = z.object({
+  answers: z.array(z.object({
+    question: z.string(),
+    answer: z.string(),
+  })),
 });
+
+const EvaluationPromptInputSchema = z.object({
+  candidateName: z.string(),
+  jobDescription: z.string(),
+  rubric: z.string(),
+  interview: z.array(z.object({
+    question: z.string(),
+    answer: z.string(),
+  })),
+});
+
+async function simulateInterview(
+  input: z.infer<typeof SimulatedInterviewInputSchema>
+): Promise<z.infer<typeof SimulatedInterviewOutputSchema>> {
+  const answers: { question: string; answer: string }[] = [];
+  for (const question of input.questions) {
+    const answerResponse = await ai.generate({
+      prompt: `You are role-playing as a job candidate named ${input.candidateName}. You are interviewing for a job with the following description: "${input.jobDescription}". Please provide a concise, realistic answer to the following interview question as this candidate would. Question: ${question}`,
+    });
+    answers.push({ question, answer: answerResponse.text });
+  }
+  return { answers };
+}
+
+const screenerPrompt = ai.definePrompt({
+  name: 'conversationalAIScreenerPrompt',
+  input: { schema: EvaluationPromptInputSchema },
+  output: { schema: ConversationalAIScreenerOutputSchema },
+  prompt: `You are an expert HR recruiter evaluating an interview with a candidate named {{candidateName}}.
+
+Job Description:
+{{{jobDescription}}}
+
+Evaluation Rubric:
+{{{rubric}}}
+
+Interview Transcript:
+{{#each interview}}
+Question: {{{question}}}
+Answer: {{{answer}}}
+---
+{{/each}}
+
+Based on the rubric and transcript, provide an overall assessment of the candidate and detailed feedback for each answer.`,
+});
+
+export const conversationalAIScreenerFlow = ai.defineFlow(
+  {
+    name: 'conversationalAIScreenerFlow',
+    inputSchema: ConversationalAIScreenerInputSchema,
+    outputSchema: ConversationalAIScreenerOutputSchema,
+  },
+  async (input) => {
+    const { answers } = await simulateInterview(input);
+
+    const { output } = await screenerPrompt({
+      candidateName: input.candidateName,
+      jobDescription: input.jobDescription,
+      rubric: input.rubric,
+      interview: answers,
+    });
+    
+    return output!;
+  }
+);
 
 export async function conversationalAIScreener(
   input: ConversationalAIScreenerInput
 ): Promise<ConversationalAIScreenerOutput> {
   return conversationalAIScreenerFlow(input);
 }
-
-const prompt = ai.definePrompt({
-  name: 'conversationalAIScreenerPrompt',
-  input: {schema: InternalPromptInputSchema},
-  output: {schema: ConversationalAIScreenerOutputSchema},
-  prompt: `You are an expert HR recruiter conducting an initial screening interview with {{candidateName}}. Evaluate the candidate's answers to the following questions based on the provided rubric.
-
-  Job Description: {{{jobDescription}}}
-
-  Rubric: {{{rubric}}}
-
-  Questions and Answers:
-  {{#each questions}}
-    Question: {{{this}}}
-    Answer: {{lookup ../candidateAnswers this}}
-  {{/each}}
-
-  Provide an overall assessment of the candidate and detailed feedback for each answer.`,
-});
-
-const conversationalAIScreenerFlow = ai.defineFlow(
-  {
-    name: 'conversationalAIScreenerFlow',
-    inputSchema: ConversationalAIScreenerInputSchema,
-    outputSchema: ConversationalAIScreenerOutputSchema,
-  },
-  async input => {
-    // Simulate the conversational aspect by generating answers for each question
-    const candidateAnswers: Record<string, string> = {};
-    for (const question of input.questions) {
-      const answerResponse = await ai.generate({
-        prompt: `Answer the following question as if you were ${input.candidateName}, trying to get a job described as: ${input.jobDescription}. Question: ${question}`,
-      });
-      candidateAnswers[question] = answerResponse.text;
-    }
-
-    const {output} = await prompt({
-      ...input,
-      candidateAnswers,
-    });
-    return output!;
-  }
-);

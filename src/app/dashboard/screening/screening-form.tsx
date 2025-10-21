@@ -147,11 +147,20 @@ export function ScreeningForm() {
                 <div>
                   <h3 className="text-lg font-semibold text-foreground mb-2">Detailed Feedback</h3>
                    <Accordion type="single" collapsible className="w-full">
-                    {Object.entries(result.detailedFeedback).map(([question, feedback], index) => (
+                    {result.detailedFeedback.map((item, index) => (
                       <AccordionItem value={`item-${index}`} key={index}>
-                        <AccordionTrigger>{question}</AccordionTrigger>
+                        <AccordionTrigger>{item.question}</AccordionTrigger>
                         <AccordionContent>
-                          <p className="text-sm text-foreground/80 whitespace-pre-wrap">{feedback}</p>
+                          <div className="space-y-3">
+                            <p className="text-sm text-foreground/70">
+                              <span className="font-semibold text-foreground/80">Answer: </span>
+                              {item.answer}
+                            </p>
+                            <p className="text-sm text-foreground/70">
+                              <span className="font-semibold text-foreground/80">Feedback: </span>
+                              {item.feedback}
+                            </p>
+                          </div>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
