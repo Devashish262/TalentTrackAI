@@ -28,14 +28,11 @@ import {
   Bot,
   SendHorizonal,
   Upload,
-  FileText,
   User,
-  Check,
-  X,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   startInterview,
   postAnswer,
@@ -103,13 +100,12 @@ export function InteractiveScreening() {
     setMessages([]);
     setEvaluation(null);
 
-    let resumeText: string | undefined = undefined;
+    let resumeDataUri: string | undefined = undefined;
     const file = values.resume?.[0];
 
     if (file) {
         try {
-            const dataUri = await getFileAsDataURI(file);
-            resumeText = dataUri;
+            resumeDataUri = await getFileAsDataURI(file);
         } catch (error) {
             console.error("Error reading file:", error);
             toast({
@@ -125,7 +121,7 @@ export function InteractiveScreening() {
     try {
       const initialState = await startInterview({
         jobDescription: values.jobDescription,
-        resume: resumeText,
+        resume: resumeDataUri,
       });
       setInterviewState(initialState);
       setMessages(initialState.messages);
@@ -153,21 +149,21 @@ export function InteractiveScreening() {
       role: "user",
       content: currentInput,
     };
-    setMessages((prev) => [...prev, userMessage]);
+    
+    const currentMessages = [...messages, userMessage];
+    setMessages(currentMessages);
 
     try {
       const nextState = await postAnswer({
         ...interviewState,
-        messages: [...interviewState.messages, userMessage],
+        messages: currentMessages,
       });
 
       setInterviewState(nextState);
       if (nextState.evaluation) {
         setEvaluation(nextState.evaluation);
-        setMessages(nextState.messages);
-      } else {
-        setMessages(nextState.messages);
       }
+      setMessages(nextState.messages);
     } catch (error) {
       console.error("Error posting answer:", error);
       toast({
@@ -175,9 +171,9 @@ export function InteractiveScreening() {
         title: "Error",
         description: "Failed to process your answer. Please try again.",
       });
-      // Restore user input if sending fails
+      // Restore previous state if sending fails
       setUserInput(currentInput);
-      setMessages(messages.slice(0, -1));
+      setMessages(messages);
     } finally {
       setIsLoading(false);
     }
@@ -244,7 +240,7 @@ export function InteractiveScreening() {
                           id="resume-upload"
                           type="file"
                           className="hidden"
-                          accept=".pdf,.txt"
+                          accept=".pdf,.txt,.doc,.docx"
                           {...fileRef}
                           onChange={handleFileChange}
                         />
