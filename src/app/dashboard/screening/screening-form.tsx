@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Loader2, Bot, Check, X } from "lucide-radix";
+import { Loader2, Bot, Check, X } from "lucide-react";
 import { conversationalAIScreener, type ConversationalAIScreenerOutput } from "@/ai/flows/conversational-ai-screener";
 import { useToast } from "@/hooks/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
