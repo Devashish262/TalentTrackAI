@@ -95,7 +95,7 @@ const evaluationPrompt = ai.definePrompt({
 export async function startInterview(
   input: z.infer<typeof StartInterviewInputSchema>
 ): Promise<InterviewState> {
-  const { output: firstQuestion } = await firstQuestionPrompt(
+  const response = await firstQuestionPrompt(
     {
       ...input,
       resume: input.resume,
@@ -109,7 +109,7 @@ export async function startInterview(
   );
   const firstMessage: InterviewMessage = {
     role: 'model',
-    content: firstQuestion,
+    content: response.text,
   };
   return {
     ...input,
@@ -152,7 +152,7 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
   }
   // Otherwise, ask the next question
   else {
-    const { output: nextQuestion } = await nextQuestionPrompt(state, {
+    const response = await nextQuestionPrompt(state, {
       model: state.resume
         ? 'googleai/gemini-2.5-flash'
         : 'googleai/gemini-2.5-flash',
@@ -161,7 +161,7 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
 
     const nextMessage: InterviewMessage = {
       role: 'model',
-      content: nextQuestion,
+      content: response.text,
     };
 
     return {
