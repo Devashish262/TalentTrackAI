@@ -63,10 +63,12 @@ const firstQuestionPrompt = ai.definePrompt({
   "{{{jobDescription}}}"
 
   {{#if resume}}
-  The candidate's resume is attached. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and formulate a relevant question.
+  The candidate's resume is attached. Analyze the full content of the resume, including their skills and past experience.
+  If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
+  Formulate your first question based on the information from both the resume content and any links you browse.
   {{/if}}
 
-  Your task is to greet the candidate and ask the first interview question. The question should be relevant to the job description and the resume if provided. Keep the greeting friendly and professional.`,
+  Your task is to greet the candidate and ask the first interview question. The question should be highly relevant to the job description and the information you've gathered from the resume. Keep the greeting friendly and professional.`,
 });
 
 const nextQuestionPrompt = ai.definePrompt({
