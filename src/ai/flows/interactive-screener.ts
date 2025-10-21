@@ -98,12 +98,14 @@ export async function startInterview(
   const { output: firstQuestion } = await firstQuestionPrompt(
     {
       ...input,
-      resume: input.resume ? 'Resume is attached' : undefined,
+      resume: input.resume,
     },
     {
-      model: ai.getModel('googleai/gemini-2.5-flash', {
-        tools: input.resume ? [ai.tool('googleai/media-retrieval')] : [],
-      }),
+      model: input.resume
+        ? ai.getModel('gemini-2.5-flash', {
+            tools: [ai.tool('googleai/media-retrieval')],
+          })
+        : 'gemini-2.5-flash',
     }
   );
   const firstMessage: InterviewMessage = {
@@ -152,9 +154,11 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
   // Otherwise, ask the next question
   else {
     const { output: nextQuestion } = await nextQuestionPrompt(state, {
-      model: ai.getModel('googleai/gemini-2.5-flash', {
-        tools: state.resume ? [ai.tool('googleai/media-retrieval')] : [],
-      }),
+      model: state.resume
+        ? ai.getModel('gemini-2.5-flash', {
+            tools: [ai.tool('googleai/media-retrieval')],
+          })
+        : 'gemini-2.5-flash',
     });
 
     const nextMessage: InterviewMessage = {
