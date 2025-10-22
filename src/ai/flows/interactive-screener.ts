@@ -69,11 +69,15 @@ const firstQuestionPrompt = ai.definePrompt({
 
   The interview type is '{{interviewType}}'.
 
-  {{#if (eq interviewType 'behavioural')}}
-  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Tell me about a time when...").
+  {{#if resume}}
+  The candidate's resume is attached. Analyze the full text content of the resume. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
   {{/if}}
 
-  {{#if (eq interviewType 'technical')}}
+  This is a {{interviewType}} interview.
+  {{#if (this.interviewType == 'behavioural')}}
+  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Tell me about a time when...").
+  {{/if}}
+  {{#if (this.interviewType == 'technical')}}
   This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description. This could be a conceptual question ("What is the difference between..."), a practical coding question, or a system design question.
   {{/if}}
 
@@ -98,11 +102,11 @@ const nextQuestionPrompt = ai.definePrompt({
   
   Your task is to ask the next relevant interview question. Do not repeat previous questions.
 
-  {{#if (eq interviewType 'behavioural')}}
+  This is a {{interviewType}} interview.
+  {{#if (this.interviewType == 'behavioural')}}
   This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Describe a situation where...").
   {{/if}}
-
-  {{#if (eq interviewType 'technical')}}
+  {{#if (this.interviewType == 'technical')}}
   This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description and the conversation so far. This could be a conceptual question, a practical coding challenge, a debugging problem, or a system design question.
   {{/if}}
   `,
