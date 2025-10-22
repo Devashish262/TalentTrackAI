@@ -56,38 +56,64 @@ const firstQuestionPrompt = ai.definePrompt({
       jobDescription: z.string(),
       interviewType: z.enum(['technical', 'behavioural']),
       resume: z.string().optional(),
+      behaviouralInterview: z.boolean(),
+      technicalInterview: z.boolean(),
     }),
   },
   prompt: `You are an expert HR recruiter conducting a screening interview. Your task is to greet the candidate and ask the first interview question.
   
+  This is a '{{interviewType}}' interview.
   Job Description:
   "{{{jobDescription}}}"
 
   {{#if resume}}
-  The candidate's resume is attached. Analyze the full text content of the resume. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
+  The candidate's resume is attached. First, analyze the full text content of the resume. Then, if you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
   {{/if}}
-
-  This is a {{interviewType}} interview.
 
   {{#if behaviouralInterview}}
-  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Tell me about a time when...").
+  THIS IS A BEHAVIOURAL INTERVIEW. YOU MUST NOT ASK TECHNICAL QUESTIONS.
+  Your goal is to assess soft skills. Ask an open-ended question that prompts the candidate to share a past experience.
+  Focus on competencies like:
+  - Teamwork & Collaboration
+  - Problem-Solving & Adaptability
+  - Leadership & Initiative
+  - Conflict Resolution
+  - Time Management
+  Example question format: "Tell me about a time when...", "Describe a situation where...", "Give me an example of...".
+  Do not ask about coding, specific technologies, or technical challenges.
   {{/if}}
+  
   {{#if technicalInterview}}
-  This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description. This could be a conceptual question ("What is the difference between..."), a practical coding question, or a system design question.
+  THIS IS A TECHNICAL INTERVIEW.
+  Your goal is to assess hard skills. Ask a question that evaluates a technical competency relevant to the job description.
+  This can be:
+  - A conceptual question (e.g., "What is the difference between...")
+  - A practical coding question
+  - A system design question
   {{/if}}
 
-  Formulate your first question based on the job requirements and all the information you have gathered. Keep the greeting friendly and professional.`,
+  Formulate your first question based on the interview type and all the information you have gathered. Keep the greeting friendly and professional.`,
 });
 
 const nextQuestionPrompt = ai.definePrompt({
   name: 'nextQuestionPrompt',
-  input: { schema: InterviewStateSchema },
+  input: { schema: z.object({
+      jobDescription: z.string(),
+      interviewType: z.enum(['technical', 'behavioural']),
+      resume: z.string().optional(),
+      messages: z.array(z.object({
+        role: z.enum(['user', 'model']),
+        content: z.string()
+      })),
+      behaviouralInterview: z.boolean(),
+      technicalInterview: z.boolean(),
+  }) },
   prompt: `You are an expert HR recruiter continuing an ongoing screening interview.
 
   This is a '{{interviewType}}' interview.
   - Job Description: "{{jobDescription}}"
   {{#if resume}}
-  - The candidate's resume is attached. If you find any new links you haven't analyzed yet, use the 'browseUrl' tool to get more context.
+  - The candidate's resume is attached.
   {{/if}}
 
   The conversation so far:
@@ -98,10 +124,26 @@ const nextQuestionPrompt = ai.definePrompt({
   Your task is to ask the next relevant interview question. Do not repeat previous questions.
 
   {{#if behaviouralInterview}}
-  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Describe a situation where...").
+  THIS IS A BEHAVIOURAL INTERVIEW. YOU MUST NOT ASK TECHNICAL QUESTIONS.
+  Your goal is to assess soft skills. Ask an open-ended question that prompts the candidate to share a past experience.
+  Focus on competencies like:
+  - Teamwork & Collaboration
+  - Problem-Solving & Adaptability
+  - Leadership & Initiative
+  - Conflict Resolution
+  - Time Management
+  Example question format: "Tell me about a time when...", "Describe a situation where...", "Give me an example of...".
+  Do not ask about coding, specific technologies, or technical challenges.
   {{/if}}
+
   {{#if technicalInterview}}
-  This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description and the conversation so far. This could be a conceptual question, a practical coding challenge, a debugging problem, or a system design question.
+  THIS IS A TECHNICAL INTERVIEW.
+  Your goal is to assess hard skills. Ask another question that evaluates a technical competency relevant to the job description and the conversation so far.
+  This can be:
+  - A conceptual question
+  - A practical coding challenge
+  - A debugging problem
+  - A system design question
   {{/if}}
   `,
 });
