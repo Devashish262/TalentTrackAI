@@ -41,14 +41,13 @@ import {
   type InterviewState,
   type InterviewMessage,
   type InterviewEvaluation,
+  StartInterviewInputSchema,
  } from "@/ai/flows/interactive-screener-types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const formSchema = z.object({
-  jobDescription: z
-    .string()
-    .min(20, "Please provide a more detailed job description."),
-  resume: z.any().optional(),
+const formSchema = StartInterviewInputSchema.extend({
+  resumeFile: z.any().optional(),
 });
 
 type ScreeningFormValues = z.infer<typeof formSchema>;
@@ -68,10 +67,11 @@ export function InteractiveScreening() {
     defaultValues: {
       jobDescription:
         "We are looking for a Senior Frontend Developer with 5+ years of experience in React, TypeScript, and building scalable user interfaces.",
+      interviewType: "behavioural",
     },
   });
 
-  const fileRef = form.register("resume");
+  const fileRef = form.register("resumeFile");
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -101,7 +101,7 @@ export function InteractiveScreening() {
     setEvaluation(null);
 
     let resumeDataUri: string | undefined = undefined;
-    const file = values.resume?.[0];
+    const file = values.resumeFile?.[0];
 
     if (file) {
         try {
@@ -121,6 +121,7 @@ export function InteractiveScreening() {
     try {
       const initialState = await startInterview({
         jobDescription: values.jobDescription,
+        interviewType: values.interviewType,
         resume: resumeDataUri,
       });
       setInterviewState(initialState);
@@ -202,6 +203,30 @@ export function InteractiveScreening() {
             >
               <FormField
                 control={form.control}
+                name="interviewType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Interview Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an interview type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="behavioural">Behavioural Interview</SelectItem>
+                        <SelectItem value="technical">Technical Interview</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Choose the type of interview the AI will conduct.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="jobDescription"
                 render={({ field }) => (
                   <FormItem>
@@ -219,7 +244,7 @@ export function InteractiveScreening() {
               />
               <FormField
                 control={form.control}
-                name="resume"
+                name="resumeFile"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Resume (Optional)</FormLabel>

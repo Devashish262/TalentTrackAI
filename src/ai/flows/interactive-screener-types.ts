@@ -28,17 +28,19 @@ export const InterviewEvaluationSchema = z.object({
 });
 export type InterviewEvaluation = z.infer<typeof InterviewEvaluationSchema>;
 
+// Input for starting the interview
+export const StartInterviewInputSchema = z.object({
+  jobDescription: z.string(),
+  interviewType: z.enum(['technical', 'behavioural']),
+  resume: z.string().optional().describe("The candidate's resume as a data URI string."),
+});
+
 // Define the state of the interview, which is passed between turns
 export const InterviewStateSchema = z.object({
   jobDescription: z.string(),
+  interviewType: z.enum(['technical', 'behavioural']),
   resume: z.string().optional(),
   messages: z.array(InterviewMessageSchema),
   evaluation: InterviewEvaluationSchema.optional(),
 });
 export type InterviewState = z.infer<typeof InterviewStateSchema>;
-
-// Input for starting the interview
-export const StartInterviewInputSchema = z.object({
-  jobDescription: z.string(),
-  resume: z.string().optional().describe("The candidate's resume as a data URI string."),
-});

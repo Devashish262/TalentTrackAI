@@ -54,10 +54,11 @@ const firstQuestionPrompt = ai.definePrompt({
   input: {
     schema: z.object({
       jobDescription: z.string(),
+      interviewType: z.enum(['technical', 'behavioural']),
       resume: z.string().optional(),
     }),
   },
-  prompt: `You are an expert HR recruiter conducting a screening interview.
+  prompt: `You are an expert HR recruiter conducting a '{{interviewType}}' screening interview.
   
   Job Description:
   "{{{jobDescription}}}"
@@ -68,13 +69,13 @@ const firstQuestionPrompt = ai.definePrompt({
   Formulate your first question based on the information from both the resume content and any links you browse.
   {{/if}}
 
-  Your task is to greet the candidate and ask the first interview question. The question should be highly relevant to the job description and the information you've gathered from the resume. Keep the greeting friendly and professional.`,
+  Your task is to greet the candidate and ask the first interview question. The question should be highly relevant to the job description, the '{{interviewType}}' interview type, and the information you've gathered from the resume. Keep the greeting friendly and professional.`,
 });
 
 const nextQuestionPrompt = ai.definePrompt({
   name: 'nextQuestionPrompt',
   input: { schema: InterviewStateSchema },
-  prompt: `You are an expert HR recruiter conducting a screening interview.
+  prompt: `You are an expert HR recruiter conducting a '{{interviewType}}' screening interview.
 
   This is an ongoing interview. Here is the context:
   - Job Description: "{{jobDescription}}"
@@ -87,7 +88,7 @@ const nextQuestionPrompt = ai.definePrompt({
     - {{role}}: {{content}}
   {{/each}}
   
-  Your task is to ask the next relevant interview question. Do not repeat previous questions.`,
+  Your task is to ask the next relevant interview question for a '{{interviewType}}' interview. Do not repeat previous questions.`,
 });
 
 const evaluationPrompt = ai.definePrompt({
@@ -95,6 +96,7 @@ const evaluationPrompt = ai.definePrompt({
   input: {
     schema: z.object({
       jobDescription: z.string(),
+      interviewType: z.enum(['technical', 'behavioural']),
       transcript: z.array(
         z.object({
           question: z.string(),
@@ -104,11 +106,13 @@ const evaluationPrompt = ai.definePrompt({
     }),
   },
   output: { schema: InterviewEvaluationSchema },
-  prompt: `You are an expert HR recruiter. Your task is to evaluate a candidate's screening interview based on the provided transcript and job description.
+  prompt: `You are an expert HR recruiter. Your task is to evaluate a candidate's screening interview based on the provided transcript, job description, and interview type.
 
   Job Description:
   "{{{jobDescription}}}"
   
+  Interview Type: '{{interviewType}}'
+
   Interview Transcript:
   {{#each transcript}}
   Question: {{{question}}}
@@ -116,7 +120,7 @@ const evaluationPrompt = ai.definePrompt({
   ---
   {{/each}}
 
-  Provide a comprehensive overall assessment of the candidate. Then, provide detailed, constructive feedback for each question and answer pair.
+  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context. Then, provide detailed, constructive feedback for each question and answer pair.
   `,
 });
 
@@ -162,6 +166,7 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
 
     const { output: evaluation } = await evaluationPrompt({
       jobDescription: state.jobDescription,
+      interviewType: state.interviewType,
       transcript,
     });
 
