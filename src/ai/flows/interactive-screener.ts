@@ -67,17 +67,12 @@ const firstQuestionPrompt = ai.definePrompt({
   The candidate's resume is attached. Analyze the full text content of the resume. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
   {{/if}}
 
-  The interview type is '{{interviewType}}'.
-
-  {{#if resume}}
-  The candidate's resume is attached. Analyze the full text content of the resume. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
-  {{/if}}
-
   This is a {{interviewType}} interview.
-  {{#if (this.interviewType == 'behavioural')}}
+
+  {{#if behaviouralInterview}}
   This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Tell me about a time when...").
   {{/if}}
-  {{#if (this.interviewType == 'technical')}}
+  {{#if technicalInterview}}
   This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description. This could be a conceptual question ("What is the difference between..."), a practical coding question, or a system design question.
   {{/if}}
 
@@ -102,11 +97,10 @@ const nextQuestionPrompt = ai.definePrompt({
   
   Your task is to ask the next relevant interview question. Do not repeat previous questions.
 
-  This is a {{interviewType}} interview.
-  {{#if (this.interviewType == 'behavioural')}}
+  {{#if behaviouralInterview}}
   This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Describe a situation where...").
   {{/if}}
-  {{#if (this.interviewType == 'technical')}}
+  {{#if technicalInterview}}
   This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description and the conversation so far. This could be a conceptual question, a practical coding challenge, a debugging problem, or a system design question.
   {{/if}}
   `,
@@ -153,6 +147,8 @@ export async function startInterview(
   const response = await firstQuestionPrompt(
     {
       ...input,
+      behaviouralInterview: input.interviewType === 'behavioural',
+      technicalInterview: input.interviewType === 'technical'
     },
     {
       model: 'googleai/gemini-2.5-flash',
@@ -205,7 +201,11 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
   }
   // Otherwise, ask the next question
   else {
-    const response = await nextQuestionPrompt(state, {
+    const response = await nextQuestionPrompt({
+        ...state,
+        behaviouralInterview: state.interviewType === 'behavioural',
+        technicalInterview: state.interviewType === 'technical'
+    }, {
       model: 'googleai/gemini-2.5-flash',
       tools: [browseUrl],
     });
