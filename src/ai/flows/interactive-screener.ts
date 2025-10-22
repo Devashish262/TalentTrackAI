@@ -58,37 +58,54 @@ const firstQuestionPrompt = ai.definePrompt({
       resume: z.string().optional(),
     }),
   },
-  prompt: `You are an expert HR recruiter conducting a '{{interviewType}}' screening interview.
+  prompt: `You are an expert HR recruiter conducting a screening interview. Your task is to greet the candidate and ask the first interview question.
   
   Job Description:
   "{{{jobDescription}}}"
 
   {{#if resume}}
-  The candidate's resume is attached. Analyze the full content of the resume, including their skills and past experience.
-  If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
-  Formulate your first question based on the information from both the resume content and any links you browse.
+  The candidate's resume is attached. Analyze the full text content of the resume. If you find any links (like a GitHub profile or portfolio), use the 'browseUrl' tool to analyze them and gain more context.
   {{/if}}
 
-  Your task is to greet the candidate and ask the first interview question. The question should be highly relevant to the job description, the '{{interviewType}}' interview type, and the information you've gathered from the resume. Keep the greeting friendly and professional.`,
+  The interview type is '{{interviewType}}'.
+
+  {{#if (eq interviewType 'behavioural')}}
+  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Tell me about a time when...").
+  {{/if}}
+
+  {{#if (eq interviewType 'technical')}}
+  This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description. This could be a conceptual question ("What is the difference between..."), a practical coding question, or a system design question.
+  {{/if}}
+
+  Formulate your first question based on the job requirements and all the information you have gathered. Keep the greeting friendly and professional.`,
 });
 
 const nextQuestionPrompt = ai.definePrompt({
   name: 'nextQuestionPrompt',
   input: { schema: InterviewStateSchema },
-  prompt: `You are an expert HR recruiter conducting a '{{interviewType}}' screening interview.
+  prompt: `You are an expert HR recruiter continuing an ongoing screening interview.
 
-  This is an ongoing interview. Here is the context:
+  This is a '{{interviewType}}' interview.
   - Job Description: "{{jobDescription}}"
   {{#if resume}}
-  - The candidate's resume is attached. If you find any new links you haven't analyzed yet, use the 'browseUrl' tool to analyze them and ask a relevant question.
+  - The candidate's resume is attached. If you find any new links you haven't analyzed yet, use the 'browseUrl' tool to get more context.
   {{/if}}
 
-  So far, the conversation has been:
+  The conversation so far:
   {{#each messages}}
     - {{role}}: {{content}}
   {{/each}}
   
-  Your task is to ask the next relevant interview question for a '{{interviewType}}' interview. Do not repeat previous questions.`,
+  Your task is to ask the next relevant interview question. Do not repeat previous questions.
+
+  {{#if (eq interviewType 'behavioural')}}
+  This is a behavioural interview. DO NOT ask technical questions. Ask an open-ended question to assess a soft skill like teamwork, problem-solving, leadership, or conflict resolution. The question should prompt the candidate to tell a story about their past experiences (e.g., "Describe a situation where...").
+  {{/if}}
+
+  {{#if (eq interviewType 'technical')}}
+  This is a technical interview. Ask a question that assesses a hard skill or technical competency relevant to the job description and the conversation so far. This could be a conceptual question, a practical coding challenge, a debugging problem, or a system design question.
+  {{/if}}
+  `,
 });
 
 const evaluationPrompt = ai.definePrompt({
