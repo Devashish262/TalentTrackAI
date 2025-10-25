@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { AppearanceSettings } from "./appearance-settings";
 
 export default function SettingsPage() {
   return (
@@ -44,15 +44,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-             <div className="flex items-center justify-between">
-                <div>
-                    <Label htmlFor="dark-mode">Dark Mode</Label>
-                    <p className="text-sm text-muted-foreground">
-                        Toggle to enable or disable dark mode.
-                    </p>
-                </div>
-                <Switch id="dark-mode" />
-             </div>
+             <AppearanceSettings />
           </CardContent>
         </Card>
       </div>
