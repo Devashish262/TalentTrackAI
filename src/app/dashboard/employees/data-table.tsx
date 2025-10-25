@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { DataTable } from "./columns";
-import { columns, type Employee } from "./columns";
+import { getColumns, type Employee } from "./columns";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const mockEmployees: Employee[] = [
@@ -58,7 +58,7 @@ const mockEmployees: Employee[] = [
 
 interface EmployeeDataTableProps {
   employees: Employee[];
-  setEmployees: (employees: Employee[]) => void;
+  setEmployees: (employees: Employee[] | ((prev: Employee[]) => Employee[])) => void;
 }
 
 export function EmployeeDataTable({ employees, setEmployees }: EmployeeDataTableProps) {
@@ -69,6 +69,8 @@ export function EmployeeDataTable({ employees, setEmployees }: EmployeeDataTable
       setEmployees(mockEmployees);
     }
   }, []);
+
+  const columns = getColumns(setEmployees as React.Dispatch<React.SetStateAction<Employee[]>>);
 
   return <DataTable columns={columns} data={employees} />;
 }

@@ -39,6 +39,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 
 export type Employee = {
   id: string;
@@ -49,14 +50,27 @@ export type Employee = {
   email: string;
 };
 
-const EmployeeActions = ({ employee }: { employee: Employee }) => {
+const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const handleDeactivate = () => {
+    let originalEmployees: Employee[] = [];
+    
+    // Temporarily remove the employee and show a toast with an undo action
+    setEmployees(prev => {
+      originalEmployees = prev;
+      return prev.filter(e => e.id !== employee.id)
+    });
+
     toast({
       title: "Employee Deactivated",
       description: `${employee.name} has been deactivated.`,
+      action: (
+        <ToastAction altText="Undo" onClick={() => setEmployees(originalEmployees)}>
+          Undo
+        </ToastAction>
+      ),
     });
   };
   
@@ -99,7 +113,7 @@ const EmployeeActions = ({ employee }: { employee: Employee }) => {
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate {employee.name}'s account. This action cannot be undone.
+                  This will deactivate {employee.name}'s account. You can undo this action.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -157,7 +171,7 @@ const EmployeeActions = ({ employee }: { employee: Employee }) => {
 };
 
 
-export const columns: ColumnDef<Employee>[] = [
+export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Employee[]>>): ColumnDef<Employee>[] => [
   {
     accessorKey: "name",
     header: ({ column }) => {
@@ -201,7 +215,7 @@ export const columns: ColumnDef<Employee>[] = [
     cell: ({ row }) => {
       return (
         <div className="text-right">
-          <EmployeeActions employee={row.original} />
+          <EmployeeActions employee={row.original} setEmployees={setEmployees} />
         </div>
       );
     },
