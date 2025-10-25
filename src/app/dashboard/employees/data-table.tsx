@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { DataTable } from "./columns";
 import { columns, type Employee } from "./columns";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -55,6 +56,19 @@ const mockEmployees: Employee[] = [
   },
 ];
 
-export function EmployeeDataTable() {
-  return <DataTable columns={columns} data={mockEmployees} />;
+interface EmployeeDataTableProps {
+  employees: Employee[];
+  setEmployees: (employees: Employee[]) => void;
+}
+
+export function EmployeeDataTable({ employees, setEmployees }: EmployeeDataTableProps) {
+  
+  useEffect(() => {
+    // Load initial data on mount
+    if (employees.length === 0) {
+      setEmployees(mockEmployees);
+    }
+  }, []);
+
+  return <DataTable columns={columns} data={employees} />;
 }
