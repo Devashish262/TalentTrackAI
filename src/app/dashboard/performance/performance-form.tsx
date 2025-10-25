@@ -16,9 +16,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Download } from "lucide-react";
 import { aiAssistedPerformanceReview } from "@/ai/flows/ai-assisted-performance-review";
 import { useToast } from "@/hooks/use-toast";
+import jsPDF from "jspdf";
 
 const formSchema = z.object({
   bulletPoints: z.string().min(10, {
@@ -57,6 +58,23 @@ export function PerformanceReviewForm() {
       setIsLoading(false);
     }
   }
+
+  const handleDownloadPdf = () => {
+    if (!review) return;
+
+    const doc = new jsPDF();
+    
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("AI-Generated Performance Review", 105, 20, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    const splitText = doc.splitTextToSize(review, 180);
+    doc.text(splitText, 15, 40);
+    
+    doc.save("performance-review.pdf");
+  };
 
   return (
     <div className="space-y-6">
@@ -113,8 +131,15 @@ export function PerformanceReviewForm() {
 
       {(isLoading || review) && (
         <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">AI-Generated Review Draft</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="space-y-1.5">
+                <CardTitle className="font-headline">AI-Generated Review Draft</CardTitle>
+                <CardDescription>Review the draft below and download it as a PDF.</CardDescription>
+            </div>
+            <Button variant="outline" size="icon" onClick={handleDownloadPdf} disabled={!review}>
+                <Download className="h-4 w-4" />
+                <span className="sr-only">Download PDF</span>
+            </Button>
           </CardHeader>
           <CardContent>
             {isLoading ? (
