@@ -13,62 +13,134 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "./columns";
-import { columns, type Candidate } from "./columns";
-import { Loader2 } from "lucide-react";
+import { getColumns, type Candidate } from "./columns";
+import { Loader2, FileText } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 
 const mockCandidates: Candidate[] = [
   {
     id: "CAND-001",
-    rank: 1,
     name: "Alice Johnson",
     score: 95,
     status: "Interviewing",
   },
   {
     id: "CAND-002",
-    rank: 2,
     name: "Bob Williams",
     score: 92,
     status: "Pending",
   },
   {
     id: "CAND-003",
-    rank: 3,
     name: "Charlie Brown",
     score: 88,
     status: "Pending",
   },
   {
     id: "CAND-004",
-    rank: 4,
     name: "Diana Miller",
     score: 85,
     status: "Rejected",
   },
   {
     id: "CAND-005",
-    rank: 5,
     name: "Ethan Davis",
     score: 81,
     status: "Pending",
   },
 ];
 
+function CandidateProfileDialog({
+  candidate,
+  isOpen,
+  onOpenChange,
+}: {
+  candidate: Candidate | null;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}) {
+  if (!candidate) return null;
+
+  const status = candidate.status;
+  const badgeVariant: "default" | "secondary" | "destructive" | "outline" =
+    status === "Interviewing"
+      ? "default"
+      : status === "Pending"
+      ? "secondary"
+      : status === "Rejected"
+      ? "destructive"
+      : "outline";
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl">{candidate.name}</DialogTitle>
+          <DialogDescription>Candidate Profile</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Match Score</span>
+            <span className="font-semibold">{candidate.score}%</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Status</span>
+            <Badge variant={badgeVariant} className="capitalize">{candidate.status}</Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Rank</span>
+            <span>#{candidate.rank}</span>
+          </div>
+           <div className="space-y-2">
+            <h4 className="font-semibold">Resume</h4>
+            <div className="p-4 bg-muted rounded-md flex items-center gap-3">
+                <FileText className="h-6 w-6 text-muted-foreground"/>
+                <p className="text-sm text-muted-foreground">resume_placeholder.pdf</p>
+            </div>
+           </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
 export function RecruitmentDataTable() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [results, setResults] = React.useState<Candidate[]>([]);
+  const [selectedCandidate, setSelectedCandidate] = React.useState<Candidate | null>(null);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
     // Simulate AI processing
     setTimeout(() => {
-      setResults(mockCandidates);
+      const rankedCandidates = mockCandidates.map((c, i) => ({ ...c, rank: i + 1 }));
+      setResults(rankedCandidates);
       setIsLoading(false);
     }, 2000);
   };
+  
+  const handleViewProfile = (candidate: Candidate) => {
+    setSelectedCandidate(candidate);
+  };
+
+  const columns = getColumns(handleViewProfile);
 
   return (
+    <>
+    <CandidateProfileDialog 
+        isOpen={!!selectedCandidate}
+        onOpenChange={(isOpen) => !isOpen && setSelectedCandidate(null)}
+        candidate={selectedCandidate}
+    />
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-1">
         <Card>
@@ -135,5 +207,6 @@ export function RecruitmentDataTable() {
         </Card>
       </div>
     </div>
+    </>
   );
 }

@@ -25,7 +25,8 @@ export type Candidate = {
   status: "Pending" | "Interviewing" | "Offered" | "Rejected";
 };
 
-export const columns: ColumnDef<Candidate>[] = [
+// The onViewProfile function is passed to the columns
+export const getColumns = (onViewProfile: (candidate: Candidate) => void): ColumnDef<Candidate>[] => [
   {
     accessorKey: "rank",
     header: "Rank",
@@ -96,7 +97,7 @@ export const columns: ColumnDef<Candidate>[] = [
                 Copy candidate ID
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>View profile</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onViewProfile(candidate)}>View profile</DropdownMenuItem>
                 <DropdownMenuItem>Schedule interview</DropdownMenuItem>
             </DropdownMenuContent>
             </DropdownMenu>
@@ -106,15 +107,15 @@ export const columns: ColumnDef<Candidate>[] = [
   },
 ];
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
-  data: TData[];
+interface DataTableProps {
+  columns: ColumnDef<Candidate>[];
+  data: Candidate[];
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable({
   columns,
   data,
-}: DataTableProps<TData, TValue>) {
+}: DataTableProps) {
   const table = useReactTable({
     data,
     columns,
