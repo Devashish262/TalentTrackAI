@@ -17,29 +17,32 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useCollection, useFirebase, setDocumentNonBlocking, useMemoFirebase } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
-import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 import { Loader2 } from "lucide-react";
+
+const mockEmployees: Employee[] = [
+    { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin', title: 'CEO', department: 'Management' },
+    { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter', title: 'Recruiter', department: 'Human Resources' },
+    { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager', title: 'Engineering Manager', department: 'Engineering' },
+    { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee', title: 'Software Engineer', department: 'Engineering' },
+];
+
 
 export default function EmployeesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>(mockEmployees);
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const { firestore } = useFirebase();
-
-  const usersCollection = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-  const { data: fetchedUsers, isLoading } = useCollection<Employee>(usersCollection);
 
   useEffect(() => {
-    if (fetchedUsers) {
-      setEmployees(fetchedUsers);
-    }
-  }, [fetchedUsers]);
+    // Simulate data fetching
+    setTimeout(() => {
+        setEmployees(mockEmployees);
+        setIsLoading(false);
+    }, 1000);
+  }, []);
 
   const handleAddEmployee = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!firestore) return;
 
     const formData = new FormData(event.currentTarget);
     const name = formData.get("name") as string;
@@ -47,7 +50,6 @@ export default function EmployeesPage() {
     const department = formData.get("department") as string;
     const email = formData.get("email") as string;
     const role = formData.get("role") as string;
-    const password = "password"; // Use a fixed password
     
     if (!name || !title || !department || !email || !role) {
       toast({
@@ -58,40 +60,23 @@ export default function EmployeesPage() {
       return;
     }
 
-    try {
-      // In a real app, you'd use a more secure way to create users (e.g., a backend function)
-      const auth = getAuth();
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const newUser = userCredential.user;
-      
-      const newEmployee: Employee = {
-        uid: newUser.uid,
-        name,
-        title,
-        department,
-        email,
-        role,
-        avatar: `https://picsum.photos/seed/${Math.random()}/40/40`,
-      };
+    const newEmployee: Employee = {
+      uid: `user-${Date.now()}`,
+      name,
+      title,
+      department,
+      email,
+      role,
+      avatar: `https://picsum.photos/seed/${Math.random()}/40/40`,
+    };
 
-      const userDocRef = doc(firestore, "users", newUser.uid);
-      setDocumentNonBlocking(userDocRef, newEmployee, { merge: true });
-
-      setEmployees(prev => [...prev, newEmployee]);
-      
-      toast({
-        title: "Employee Added",
-        description: `${newEmployee.name} has been added. You can now log in with the password 'password'.`,
-      });
-      setIsAddDialogOpen(false);
-    } catch (error: any) {
-      console.error("Error creating user:", error);
-      toast({
-        variant: "destructive",
-        title: "Error Adding Employee",
-        description: error.message || "An unknown error occurred.",
-      });
-    }
+    setEmployees(prev => [...prev, newEmployee]);
+    
+    toast({
+      title: "Employee Added",
+      description: `${newEmployee.name} has been added to the list.`,
+    });
+    setIsAddDialogOpen(false);
   };
 
   const columns = getColumns(setEmployees);
@@ -121,7 +106,7 @@ export default function EmployeesPage() {
           <DialogHeader>
             <DialogTitle>Add New Employee</DialogTitle>
             <DialogDescription>
-              Enter the details for the new employee. The password will be set to 'password'.
+              Enter the details for the new employee. This will only be added to the local view.
             </DialogDescription>
           </DialogHeader>
           <form id="add-employee-form" onSubmit={handleAddEmployee}>

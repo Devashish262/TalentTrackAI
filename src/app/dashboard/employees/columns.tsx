@@ -39,8 +39,6 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { doc } from "firebase/firestore";
-import { useFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 
 export type Employee = {
   uid: string;
@@ -55,11 +53,8 @@ export type Employee = {
 const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const { firestore } = useFirebase();
 
   const handleDeactivate = () => {
-    if (!firestore) return;
-
     let originalEmployees: Employee[] = [];
     
     // Temporarily remove the employee and show a toast with an undo action
@@ -67,16 +62,12 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
       originalEmployees = prev;
       return prev.filter(e => e.uid !== employee.uid)
     });
-    
-    const docRef = doc(firestore, "users", employee.uid);
-    deleteDocumentNonBlocking(docRef);
 
     toast({
       title: "Employee Deactivated",
       description: `${employee.name || employee.email} has been deactivated.`,
       action: (
         <ToastAction altText="Undo" onClick={() => {
-          // This is a mock undo. In a real app, you would re-create the document.
           setEmployees(originalEmployees)
         }}>
           Undo
@@ -87,7 +78,6 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
   
   const handleSaveChanges = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!firestore) return;
     
     const formData = new FormData(event.currentTarget);
     const updatedData = {
@@ -96,9 +86,6 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
       department: formData.get("department") as string,
       email: formData.get("email") as string,
     };
-
-    const docRef = doc(firestore, "users", employee.uid);
-    updateDocumentNonBlocking(docRef, updatedData);
 
     setEmployees(prev => prev.map(e => e.uid === employee.uid ? { ...e, ...updatedData } : e));
     
