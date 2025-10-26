@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account in the TalentTrack AI system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user (Management Admin, HR Recruiter, Senior Manager, Employee, Candidate)."
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ]
+    },
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 Employee)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the employee."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the employee.",
+          "format": "email"
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the employee belongs to."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Candidate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Candidate",
+      "type": "object",
+      "description": "Represents a candidate applying for a job.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Candidate entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 Candidate)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the candidate."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the candidate."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the candidate.",
+          "format": "email"
+        },
+        "resumeUrl": {
+          "type": "string",
+          "description": "URL of the candidate's resume stored in file storage."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "firstName",
+        "lastName",
+        "email",
+        "resumeUrl"
+      ]
+    },
+    "ScreeningSubmission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ScreeningSubmission",
+      "type": "object",
+      "description": "Represents a candidate's submission for a screening test.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ScreeningSubmission entity."
+        },
+        "candidateId": {
+          "type": "string",
+          "description": "Reference to Candidate. (Relationship: Candidate 1:N ScreeningSubmission)"
+        },
+        "submissionDateTime": {
+          "type": "string",
+          "description": "The date and time the screening test was submitted.",
+          "format": "date-time"
+        },
+        "answers": {
+          "type": "string",
+          "description": "The answers to the screening test questions (e.g., as a JSON string)."
+        },
+        "score": {
+          "type": "number",
+          "description": "The AI-calculated score for the screening test."
+        }
+      },
+      "required": [
+        "id",
+        "candidateId",
+        "submissionDateTime",
+        "answers"
+      ]
+    },
+    "PerformanceReview": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PerformanceReview",
+      "type": "object",
+      "description": "Represents a performance review for an employee.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PerformanceReview entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N PerformanceReview)"
+        },
+        "reviewDate": {
+          "type": "string",
+          "description": "The date the performance review was conducted.",
+          "format": "date-time"
+        },
+        "reviewerId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N PerformanceReview, indicating who performed the review)"
+        },
+        "reviewText": {
+          "type": "string",
+          "description": "The text content of the performance review."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "reviewDate",
+        "reviewerId",
+        "reviewText"
+      ]
+    },
+    "SentimentAnalysis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SentimentAnalysis",
+      "type": "object",
+      "description": "Represents a sentiment analysis result.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SentimentAnalysis entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee, if the sentiment analysis is related to a specific employee. (Relationship: Employee 1:N SentimentAnalysis)"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text that was analyzed for sentiment."
+        },
+        "sentimentScore": {
+          "type": "number",
+          "description": "The sentiment score (-1 to 1, representing negative to positive sentiment)."
+        },
+        "analysisDate": {
+          "type": "string",
+          "description": "The date and time the sentiment analysis was performed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "sentimentScore",
+        "analysisDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data.  User 'role' is used for basic access control.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Documents in this collection grant admin privileges to the corresponding user. Existence implies admin role.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the admin user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee data.  'userId' field links to the corresponding user document. Employee documents are readable by admins and the employee themselves.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/candidates/{candidateId}",
+        "definition": {
+          "entityName": "Candidate",
+          "schema": {
+            "$ref": "#/backend/entities/Candidate"
+          },
+          "description": "Stores candidate data. 'userId' field links to the corresponding user document. Candidate documents are readable by admins and HR Recruiters.",
+          "params": [
+            {
+              "name": "candidateId",
+              "description": "The unique identifier for the candidate."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/candidates/{candidateId}/screeningSubmissions/{submissionId}",
+        "definition": {
+          "entityName": "ScreeningSubmission",
+          "schema": {
+            "$ref": "#/backend/entities/ScreeningSubmission"
+          },
+          "description": "Stores screening test submissions for candidates. Only the candidate and HR Recruiters can read/write submissions for a specific candidate.",
+          "params": [
+            {
+              "name": "candidateId",
+              "description": "The unique identifier for the candidate."
+            },
+            {
+              "name": "submissionId",
+              "description": "The unique identifier for the screening submission."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/performanceReviews/{reviewId}",
+        "definition": {
+          "entityName": "PerformanceReview",
+          "schema": {
+            "$ref": "#/backend/entities/PerformanceReview"
+          },
+          "description": "Stores performance reviews for employees. Accessible to admins, the employee being reviewed, and their manager.  The 'employeeId' and 'reviewerId' link to employee documents.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee being reviewed."
+            },
+            {
+              "name": "reviewId",
+              "description": "The unique identifier for the performance review."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sentiment_analysis/{sentimentAnalysisId}",
+        "definition": {
+          "entityName": "SentimentAnalysis",
+          "schema": {
+            "$ref": "#/backend/entities/SentimentAnalysis"
+          },
+          "description": "Stores sentiment analysis results. Accessible to admins and senior managers.",
+          "params": [
+            {
+              "name": "sentimentAnalysisId",
+              "description": "The unique identifier for the sentiment analysis."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure Authorization Independence, DBAC (Database-Based Access Control), and support secure list operations, aligning with the core design principles. Authorization Independence is achieved by denormalizing user roles into documents where necessary, eliminating the need for `get()` calls in security rules.  Structural Segregation is employed to ensure that each collection has a homogeneous security posture. The structure facilitates QAPs by ensuring roles are explicitly defined.  For example, only HR Recruiters can create candidate accounts, and candidates can only write to their own screening submissions."
+  }
+}

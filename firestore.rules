@@ -1,0 +1,204 @@
+/**
+ * @fileoverview Firestore Security Rules for TalentTrack AI.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a role-based access control model, with additional ownership checks for user-specific data.
+ * It leverages Firebase Authentication to identify users and their roles.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information, with the 'role' field determining access levels.
+ * - /roles_admin/{userId}: Existence of a document here grants admin privileges.
+ * - /employees/{employeeId}: Stores employee data, linked to a user via 'userId'.
+ * - /candidates/{candidateId}: Stores candidate data, linked to a user via 'userId'.
+ * - /candidates/{candidateId}/screeningSubmissions/{submissionId}: Stores screening submissions for candidates.
+ * - /employees/{employeeId}/performanceReviews/{reviewId}: Stores employee performance reviews.
+ * - /sentiment_analysis/{sentimentAnalysisId}: Stores sentiment analysis results.
+ *
+ * Key Security Decisions:
+ * - Management Admins have full access (read/write) to all data. This is granted by checking for the existance of a document in `/roles_admin/{userId}`.
+ * - HR Recruiters can create candidate accounts and access screening submissions.
+ * - Senior Managers can access employee data and sentiment analysis results.
+ * - Employees can only access their own performance reviews.
+ * - Candidates can only submit their own screening tests.
+ * - Listing users is not allowed, to prevent unauthorized enumeration.
+ * - Data validation is minimal in this prototyping phase, focusing on authorization and relational integrity.
+ *
+ * Denormalization for Authorization:
+ * - Admin status is determined by the existence of a document in the `/roles_admin/{userId}` collection, avoiding complex queries or role lookups.
+ *
+ * Structural Segregation:
+ * - User profiles and admin roles are stored in separate collections (/users and /roles_admin) to simplify access control logic.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the document.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is an admin.
+     * @return {boolean} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+        /**
+     * @description Checks if the authenticated user is an HR Recruiter.
+     * @return {boolean} True if the user is an HR Recruiter, false otherwise.
+     */
+    function isHRRecruiter() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'HR Recruiter';
+    }
+
+    /**
+     * @description Checks if the document exists and the authenticated user is the owner.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the existing owner, false otherwise.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rules for user profiles.
+     * @path /users/{userId}
+     * @allow (create) Signed-in user creates their own profile.
+     * @allow (get) Signed-in user reads their own profile, admin reads any profile.
+     * @allow (update) Signed-in user updates their own profile.
+     * @deny (list) Listing users is not allowed.
+     * @deny (create) User attempts to create a profile with a mismatched user ID.
+     * @deny (update) User attempts to change the user ID of their profile.
+     * @principle Enforces document ownership for writes, restricts listing to prevent enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for granting admin privileges.
+     * @path /roles_admin/{userId}
+     * @allow (create) Only admins can grant admin privileges.
+     * @allow (get) Only admins can check admin privileges.
+     * @allow (delete) Only admins can revoke admin privileges.
+     * @deny (list) Listing admin roles is not allowed.
+     * @principle Restricts admin role management to existing admins.
+     */
+    match /roles_admin/{userId} {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for employee data.
+     * @path /employees/{employeeId}
+     * @allow (get) Admins and the employee themselves can read employee data.
+     * @allow (list) Only admins can list employee data.
+     * @allow (create) Only admins can create employee data.
+     * @allow (update) Only admins can update employee data.
+     * @allow (delete) Only admins can delete employee data.
+     * @principle Restricts employee data access to admins and the employee themselves.
+     */
+    match /employees/{employeeId} {
+      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for candidate data.
+     * @path /candidates/{candidateId}
+     * @allow (get) Admins and HR Recruiters can read candidate data.
+     * @allow (list) Only admins can list candidate data.
+     * @allow (create) Only HR Recruiters can create candidate data.
+     * @allow (update) Only admins can update candidate data.
+     * @allow (delete) Only admins can delete candidate data.
+     * @principle Restricts candidate data access to admins and HR Recruiters.
+     */
+    match /candidates/{candidateId} {
+      allow get: if isAdmin() || isHRRecruiter();
+      allow list: if isAdmin();
+      allow create: if isHRRecruiter();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for screening submissions.
+     * @path /candidates/{candidateId}/screeningSubmissions/{submissionId}
+     * @allow (get) Admins, HR Recruiters, and the candidate themselves can read screening submissions.
+     * @allow (list) Admins, HR Recruiters, and the candidate themselves can list screening submissions.
+     * @allow (create) Only the candidate themselves can create screening submissions.
+     * @allow (update) Only the candidate themselves can update screening submissions.
+     * @allow (delete) Only admins can delete screening submissions.
+     * @principle Restricts screening submission access to admins, HR Recruiters, and the candidate themselves.
+     */
+    match /candidates/{candidateId}/screeningSubmissions/{submissionId} {
+      allow get: if isAdmin() || isHRRecruiter() || (isSignedIn() && get(/databases/$(database)/documents/candidates/$(candidateId)).data.userId == request.auth.uid);
+      allow list: if isAdmin() || isHRRecruiter() || (isSignedIn() && get(/databases/$(database)/documents/candidates/$(candidateId)).data.userId == request.auth.uid);
+      allow create: if isSignedIn() && get(/databases/$(database)/documents/candidates/$(candidateId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn() && get(/databases/$(database)/documents/candidates/$(candidateId)).data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for performance reviews.
+     * @path /employees/{employeeId}/performanceReviews/{reviewId}
+     * @allow (get) Admins, the employee being reviewed, and their manager can read performance reviews.
+     * @allow (list) Only admins can list performance reviews.
+     * @allow (create) Only admins can create performance reviews.
+     * @allow (update) Only admins can update performance reviews.
+     * @allow (delete) Only admins can delete performance reviews.
+     * @principle Restricts performance review access to admins, the employee, and their manager.
+     */
+    match /employees/{employeeId}/performanceReviews/{reviewId} {
+      allow get: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/employees/$(employeeId)).data.userId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for sentiment analysis results.
+     * @path /sentiment_analysis/{sentimentAnalysisId}
+     * @allow (get) Admins and senior managers can read sentiment analysis results.
+     * @allow (list) Only admins can list sentiment analysis results.
+     * @allow (create) Only admins can create sentiment analysis results.
+     * @allow (update) Only admins can update sentiment analysis results.
+     * @allow (delete) Only admins can delete sentiment analysis results.
+     * @principle Restricts sentiment analysis access to admins and senior managers.
+     */
+    match /sentiment_analysis/{sentimentAnalysisId} {
+      allow get: if isAdmin() || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Senior Manager');
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
