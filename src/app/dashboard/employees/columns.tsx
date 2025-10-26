@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
-import { MoreHorizontal, ArrowUpDown } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { MoreHorizontal, ArrowUpDown, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,44 +39,72 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { doc } from "firebase/firestore";
+import { useFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 
 export type Employee = {
-  id: string;
-  name: string;
-  avatar: string;
-  title: string;
-  department: string;
+  uid: string;
+  name?: string; // name is optional in UserProfile
   email: string;
+  role: string;
+  title?: string;
+  department?: string;
+  avatar?: string;
 };
 
 const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { firestore } = useFirebase();
 
   const handleDeactivate = () => {
+    if (!firestore) return;
+
     let originalEmployees: Employee[] = [];
     
     // Temporarily remove the employee and show a toast with an undo action
     setEmployees(prev => {
       originalEmployees = prev;
-      return prev.filter(e => e.id !== employee.id)
+      return prev.filter(e => e.uid !== employee.uid)
     });
+    
+    const docRef = doc(firestore, "users", employee.uid);
+    deleteDocumentNonBlocking(docRef);
 
     toast({
       title: "Employee Deactivated",
-      description: `${employee.name} has been deactivated.`,
+      description: `${employee.name || employee.email} has been deactivated.`,
       action: (
-        <ToastAction altText="Undo" onClick={() => setEmployees(originalEmployees)}>
+        <ToastAction altText="Undo" onClick={() => {
+          // This is a mock undo. In a real app, you would re-create the document.
+          setEmployees(originalEmployees)
+        }}>
           Undo
         </ToastAction>
       ),
     });
   };
   
-  const handleSaveChanges = () => {
+  const handleSaveChanges = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!firestore) return;
+    
+    const formData = new FormData(event.currentTarget);
+    const updatedData = {
+      name: formData.get("name") as string,
+      title: formData.get("title") as string,
+      department: formData.get("department") as string,
+      email: formData.get("email") as string,
+    };
+
+    const docRef = doc(firestore, "users", employee.uid);
+    updateDocumentNonBlocking(docRef, updatedData);
+
+    setEmployees(prev => prev.map(e => e.uid === employee.uid ? { ...e, ...updatedData } : e));
+    
     toast({
       title: "Changes Saved",
-      description: `The profile for ${employee.name} has been updated.`,
+      description: `The profile for ${updatedData.name} has been updated.`,
     });
     setIsEditDialogOpen(false);
   };
@@ -96,9 +123,6 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
           <DropdownMenuItem onSelect={() => setIsEditDialogOpen(true)}>
             Edit Profile
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/dashboard/performance">View Performance</Link>
-          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -113,12 +137,12 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate {employee.name}'s account. You can undo this action.
+                  This will deactivate {employee.name}'s account. This action cannot be easily undone from the UI.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeactivate} className={buttonVariants({ variant: "destructive" })}>
+                <AlertDialogAction onClick={handleDeactivate} variant="destructive">
                   Deactivate
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -135,34 +159,36 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
               Make changes to {employee.name}'s profile here. Click save when you're done.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="name" className="text-right">
-                Name
-              </Label>
-              <Input id="name" defaultValue={employee.name} className="col-span-3" />
+          <form id={`edit-form-${employee.uid}`} onSubmit={handleSaveChanges}>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="name" className="text-right">
+                  Name
+                </Label>
+                <Input id="name" name="name" defaultValue={employee.name} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="title" className="text-right">
+                  Title
+                </Label>
+                <Input id="title" name="title" defaultValue={employee.title} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="department" className="text-right">
+                  Department
+                </Label>
+                <Input id="department" name="department" defaultValue={employee.department} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="email" className="text-right">
+                  Email
+                </Label>
+                <Input id="email" name="email" type="email" defaultValue={employee.email} className="col-span-3" />
+              </div>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="title" className="text-right">
-                Title
-              </Label>
-              <Input id="title" defaultValue={employee.title} className="col-span-3" />
-            </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="department" className="text-right">
-                Department
-              </Label>
-              <Input id="department" defaultValue={employee.department} className="col-span-3" />
-            </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="email" className="text-right">
-                Email
-              </Label>
-              <Input id="email" type="email" defaultValue={employee.email} className="col-span-3" />
-            </div>
-          </div>
+          </form>
           <DialogFooter>
-            <Button onClick={handleSaveChanges}>Save Changes</Button>
+            <Button type="submit" form={`edit-form-${employee.uid}`}>Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -187,13 +213,14 @@ export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Emp
     },
     cell: ({ row }) => {
       const employee = row.original;
+      const name = employee.name || employee.email;
       return (
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={employee.avatar} alt={employee.name} />
-            <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+            <AvatarImage src={employee.avatar} alt={name} />
+            <AvatarFallback>{name?.charAt(0).toUpperCase() || <User />}</AvatarFallback>
           </Avatar>
-          <span className="font-medium">{employee.name}</span>
+          <span className="font-medium">{name}</span>
         </div>
       );
     },
@@ -201,10 +228,16 @@ export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Emp
   {
     accessorKey: "title",
     header: "Title",
+     cell: ({ row }) => row.original.title || "N/A",
   },
   {
     accessorKey: "department",
     header: "Department",
+    cell: ({ row }) => row.original.department || "N/A",
+  },
+  {
+    accessorKey: "role",
+    header: "Role",
   },
   {
     accessorKey: "email",

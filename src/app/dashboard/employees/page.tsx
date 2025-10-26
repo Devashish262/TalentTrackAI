@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/page-header";
-import { EmployeeDataTable } from "./data-table";
+import { DataTable, getColumns, type Employee } from "./columns";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import {
@@ -16,29 +16,84 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { type Employee } from "./columns";
+import { useCollection, useFirebase, setDocumentNonBlocking } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
+import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
+import { Loader2 } from "lucide-react";
 
 export default function EmployeesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [employees, setEmployees] = useState<Employee[]>([
-    // This will be populated from data-table.tsx initially
-  ]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const { toast } = useToast();
+  const { firestore } = useFirebase();
 
-  const handleAddEmployee = (newEmployeeData: Omit<Employee, 'id' | 'avatar'>) => {
-    const newEmployee: Employee = {
-      id: `EMP-${String(employees.length + 1).padStart(3, '0')}`,
-      avatar: `https://picsum.photos/seed/${Math.random()}/40/40`,
-      ...newEmployeeData,
-    };
-    setEmployees(prev => [...prev, newEmployee]);
-    toast({
-      title: "Employee Added",
-      description: `${newEmployee.name} has been added to the system.`,
-    });
-    setIsAddDialogOpen(false);
+  const usersCollection = firestore ? collection(firestore, 'users') : null;
+  const { data: fetchedUsers, isLoading } = useCollection<Employee>(usersCollection);
+
+  useEffect(() => {
+    if (fetchedUsers) {
+      setEmployees(fetchedUsers);
+    }
+  }, [fetchedUsers]);
+
+  const handleAddEmployee = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!firestore) return;
+
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get("name") as string;
+    const title = formData.get("title") as string;
+    const department = formData.get("department") as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const role = formData.get("role") as string;
+    
+    if (!name || !title || !department || !email || !password || !role) {
+      toast({
+        variant: "destructive",
+        title: "Missing Fields",
+        description: "Please fill out all fields.",
+      });
+      return;
+    }
+
+    try {
+      // In a real app, you'd use a more secure way to create users (e.g., a backend function)
+      const auth = getAuth();
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const newUser = userCredential.user;
+      
+      const newEmployee: Employee = {
+        uid: newUser.uid,
+        name,
+        title,
+        department,
+        email,
+        role,
+        avatar: `https://picsum.photos/seed/${Math.random()}/40/40`,
+      };
+
+      const userDocRef = doc(firestore, "users", newUser.uid);
+      setDocumentNonBlocking(userDocRef, newEmployee, { merge: true });
+
+      setEmployees(prev => [...prev, newEmployee]);
+      
+      toast({
+        title: "Employee Added",
+        description: `${newEmployee.name} has been added to the system.`,
+      });
+      setIsAddDialogOpen(false);
+    } catch (error: any) {
+      console.error("Error creating user:", error);
+      toast({
+        variant: "destructive",
+        title: "Error Adding Employee",
+        description: error.message || "An unknown error occurred.",
+      });
+    }
   };
 
+  const columns = getColumns(setEmployees);
 
   return (
     <>
@@ -51,7 +106,14 @@ export default function EmployeesPage() {
           Add Employee
         </Button>
       </PageHeader>
-      <EmployeeDataTable employees={employees} setEmployees={setEmployees} />
+      
+      {isLoading ? (
+        <div className="flex items-center justify-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      ) : (
+        <DataTable columns={columns} data={employees} />
+      )}
       
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
@@ -61,41 +123,31 @@ export default function EmployeesPage() {
               Enter the details for the new employee. Click save when you're done.
             </DialogDescription>
           </DialogHeader>
-          <form id="add-employee-form" onSubmit={(e) => {
-              e.preventDefault();
-              const formData = new FormData(e.currentTarget);
-              const name = formData.get("name") as string;
-              const title = formData.get("title") as string;
-              const department = formData.get("department") as string;
-              const email = formData.get("email") as string;
-              if (name && title && department && email) {
-                handleAddEmployee({ name, title, department, email });
-              }
-          }}>
+          <form id="add-employee-form" onSubmit={handleAddEmployee}>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Name
-                </Label>
+                <Label htmlFor="name" className="text-right">Name</Label>
                 <Input id="name" name="name" placeholder="John Doe" className="col-span-3" required />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="title" className="text-right">
-                  Title
-                </Label>
+                <Label htmlFor="email" className="text-right">Email</Label>
+                <Input id="email" name="email" type="email" placeholder="john.doe@example.com" className="col-span-3" required />
+              </div>
+               <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="password" className="text-right">Password</Label>
+                <Input id="password" name="password" type="password" placeholder="********" className="col-span-3" required />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="title" className="text-right">Title</Label>
                 <Input id="title" name="title" placeholder="Software Engineer" className="col-span-3" required />
               </div>
                <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="department" className="text-right">
-                  Department
-                </Label>
+                <Label htmlFor="department" className="text-right">Department</Label>
                 <Input id="department" name="department" placeholder="Engineering" className="col-span-3" required />
               </div>
                <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="email" className="text-right">
-                  Email
-                </Label>
-                <Input id="email" name="email" type="email" placeholder="john.doe@example.com" className="col-span-3" required />
+                <Label htmlFor="role" className="text-right">Role</Label>
+                 <Input id="role" name="role" placeholder="Employee" className="col-span-3" required />
               </div>
             </div>
           </form>
