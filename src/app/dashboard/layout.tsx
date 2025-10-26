@@ -1,3 +1,10 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
 import { UserNav } from '@/components/user-nav';
 import {
   BookUser,
@@ -6,9 +13,9 @@ import {
   Bot,
   TrendingUp,
   Users,
-  UsersRound
+  UsersRound,
+  Loader2,
 } from 'lucide-react';
-
 import {
   SidebarProvider,
   Sidebar,
@@ -23,20 +30,65 @@ import {
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
 
+type UserProfile = {
+  role: 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
+};
+
+const allNavItems = [
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['Management Admin', 'Senior Manager'] },
+  { href: '/dashboard/recruitment', icon: UsersRound, label: 'Recruitment', roles: ['Management Admin', 'HR Recruiter'] },
+  { href: '/dashboard/screening', icon: Bot, label: 'Screening', roles: ['Management Admin', 'HR Recruiter', 'Candidate'] },
+  { href: '/dashboard/performance', icon: TrendingUp, label: 'Performance', roles: ['Management Admin', 'Senior Manager', 'Employee'] },
+  { href: '/dashboard/onboarding', icon: BookUser, label: 'Onboarding', roles: ['Management Admin', 'HR Recruiter', 'Employee'] },
+  { href: '/dashboard/employees', icon: Users, label: 'Employees', roles: ['Management Admin', 'HR Recruiter', 'Senior Manager'] },
+];
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const [navItems, setNavItems] = useState<typeof allNavItems>([]);
 
-  const navItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { href: "/dashboard/recruitment", icon: UsersRound, label: "Recruitment" },
-    { href: "/dashboard/screening", icon: Bot, label: "Screening" },
-    { href: "/dashboard/performance", icon: TrendingUp, label: "Performance" },
-    { href: "/dashboard/onboarding", icon: BookUser, label: "Onboarding" },
-    { href: "/dashboard/employees", icon: Users, label: "Employees" },
-  ];
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+  
+  useEffect(() => {
+    if (userProfile) {
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userProfile.role));
+      setNavItems(allowedNavItems);
+    }
+  }, [userProfile]);
+
+  if (isUserLoading || isProfileLoading || !userProfile) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+  
+  if (userProfile.role === 'Candidate' && !router.toString().includes('/dashboard/screening')) {
+      router.push('/dashboard/screening');
+       return (
+          <div className="flex h-screen items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+        );
+  }
 
   return (
     <SidebarProvider>
@@ -51,7 +103,7 @@ export default function DashboardLayout({
                 <SidebarMenuButton href={item.href}
                   tooltip={{
                     children: item.label,
-                    className: "font-headline"
+                    className: 'font-headline',
                   }}
                 >
                   <item.icon />
@@ -66,8 +118,8 @@ export default function DashboardLayout({
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard/settings"
                 tooltip={{
-                  children: "Settings",
-                  className: "font-headline"
+                  children: 'Settings',
+                  className: 'font-headline',
                 }}
               >
                 <Settings />

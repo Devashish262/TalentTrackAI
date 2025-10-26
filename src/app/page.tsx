@@ -10,8 +10,16 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <header className="p-4 md:px-6">
+      <header className="p-4 md:px-6 flex justify-between items-center">
         <Logo />
+        <nav className="flex gap-2">
+            <Button asChild variant="ghost">
+                <Link href="/login">Login</Link>
+            </Button>
+            <Button asChild>
+                <Link href="/signup">Sign Up</Link>
+            </Button>
+        </nav>
       </header>
       <main className="flex-1">
         <section className="w-full py-12 md:py-24 lg:py-32">
