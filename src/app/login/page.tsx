@@ -54,7 +54,7 @@ export default function LoginPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
-      password: '',
+      password: 'password',
     },
   });
 
@@ -127,7 +127,7 @@ export default function LoginPage() {
                     <FormItem>
                       <FormLabel>Password</FormLabel>
                       <FormControl>
-                        <Input type="password" {...field} defaultValue="password" />
+                        <Input type="password" {...field} />
                       </FormControl>
                        <FormDescription>Any password will work for the demo.</FormDescription>
                       <FormMessage />
