@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -45,10 +46,10 @@ export default function EmployeesPage() {
     const title = formData.get("title") as string;
     const department = formData.get("department") as string;
     const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
     const role = formData.get("role") as string;
+    const password = "password"; // Use a fixed password
     
-    if (!name || !title || !department || !email || !password || !role) {
+    if (!name || !title || !department || !email || !role) {
       toast({
         variant: "destructive",
         title: "Missing Fields",
@@ -80,7 +81,7 @@ export default function EmployeesPage() {
       
       toast({
         title: "Employee Added",
-        description: `${newEmployee.name} has been added to the system.`,
+        description: `${newEmployee.name} has been added. You can now log in with the password 'password'.`,
       });
       setIsAddDialogOpen(false);
     } catch (error: any) {
@@ -120,7 +121,7 @@ export default function EmployeesPage() {
           <DialogHeader>
             <DialogTitle>Add New Employee</DialogTitle>
             <DialogDescription>
-              Enter the details for the new employee. Click save when you're done.
+              Enter the details for the new employee. The password will be set to 'password'.
             </DialogDescription>
           </DialogHeader>
           <form id="add-employee-form" onSubmit={handleAddEmployee}>
@@ -132,10 +133,6 @@ export default function EmployeesPage() {
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="email" className="text-right">Email</Label>
                 <Input id="email" name="email" type="email" placeholder="john.doe@example.com" className="col-span-3" required />
-              </div>
-               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="password" className="text-right">Password</Label>
-                <Input id="password" name="password" type="password" placeholder="********" className="col-span-3" required />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="title" className="text-right">Title</Label>
