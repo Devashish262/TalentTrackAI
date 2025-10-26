@@ -29,6 +29,9 @@ import {
   SendHorizonal,
   Upload,
   User,
+  Mic,
+  MicOff,
+  StopCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -37,6 +40,10 @@ import {
   startInterview,
   postAnswer,
 } from "@/ai/flows/interactive-screener";
+import {
+  analyzeAudioResponse,
+  type AudioAnalysisResult,
+} from "@/ai/flows/audio-analysis";
 import { 
   type InterviewState,
   type InterviewMessage,
@@ -45,6 +52,7 @@ import {
  } from "@/ai/flows/interactive-screener-types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 const formSchema = StartInterviewInputSchema.extend({
   resumeFile: z.any().optional(),
@@ -57,8 +65,12 @@ export function InteractiveScreening() {
   const [messages, setMessages] = useState<InterviewMessage[]>([]);
   const [userInput, setUserInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [evaluation, setEvaluation] = useState<InterviewEvaluation | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -138,19 +150,21 @@ export function InteractiveScreening() {
     }
   }
 
-  async function handleSendAnswer(e: FormEvent) {
-    e.preventDefault();
-    if (userInput.trim() === "" || !interviewState) return;
+  async function processAndPostAnswer(
+    content: string,
+    audioAnalysis?: AudioAnalysisResult
+  ) {
+    if (!interviewState) return;
 
-    const currentInput = userInput;
-    setUserInput("");
     setIsLoading(true);
+    setUserInput('');
 
     const userMessage: InterviewMessage = {
-      role: "user",
-      content: currentInput,
+      role: 'user',
+      content,
+      audioAnalysis,
     };
-    
+
     const currentMessages = [...messages, userMessage];
     setMessages(currentMessages);
 
@@ -166,19 +180,84 @@ export function InteractiveScreening() {
       }
       setMessages(nextState.messages);
     } catch (error) {
-      console.error("Error posting answer:", error);
+      console.error('Error posting answer:', error);
       toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to process your answer. Please try again.",
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to process your answer. Please try again.',
       });
       // Restore previous state if sending fails
-      setUserInput(currentInput);
+      setUserInput(content);
       setMessages(messages);
     } finally {
       setIsLoading(false);
     }
   }
+
+  async function handleSendTextAnswer(e: FormEvent) {
+    e.preventDefault();
+    if (userInput.trim() === "") return;
+    await processAndPostAnswer(userInput);
+  }
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
+      };
+
+      mediaRecorderRef.current.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioDataUri = await getFileAsDataURI(audioBlob as File);
+        
+        setIsLoading(true);
+        toast({ title: 'Analyzing audio...', description: 'Please wait while we transcribe and analyze your response.' });
+
+        try {
+          const result = await analyzeAudioResponse({ audio: audioDataUri });
+          await processAndPostAnswer(result.transcription, result);
+        } catch (error) {
+            console.error('Error analyzing audio:', error);
+             toast({
+                variant: 'destructive',
+                title: 'Audio Analysis Failed',
+                description: 'Could not analyze the audio. Please try again.',
+            });
+            setIsLoading(false);
+        }
+      };
+
+      mediaRecorderRef.current.start();
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Error accessing microphone:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Microphone Access Denied',
+        description:
+          'Please allow microphone access in your browser settings to use this feature.',
+      });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  };
 
   const isInterviewFinished = !!evaluation;
   const isInterviewStarted = !!interviewState;
@@ -321,6 +400,14 @@ export function InteractiveScreening() {
                 )}
               >
                 <p>{message.content}</p>
+                {message.audioAnalysis && (
+                   <div className="mt-2 pt-2 border-t border-primary/20">
+                     <p className="text-xs text-primary-foreground/80">
+                       Tone: <span className="font-semibold capitalize">{message.audioAnalysis.tone}</span>, 
+                       Pace: <span className="font-semibold capitalize">{message.audioAnalysis.speakingPace}</span>
+                     </p>
+                   </div>
+                )}
               </div>
               {message.role === "user" && (
                 <Avatar className="h-9 w-9 border">
@@ -346,25 +433,30 @@ export function InteractiveScreening() {
           <div ref={messagesEndRef} />
         </CardContent>
         {!isInterviewFinished && (
-            <div className="border-t p-4">
+          <div className="border-t p-4">
             <form
-                onSubmit={handleSendAnswer}
-                className="flex items-center gap-2"
+              onSubmit={handleSendTextAnswer}
+              className="flex items-center gap-2"
             >
-                <Input
+              <Input
                 value={userInput}
                 onChange={(e) => setUserInput(e.target.value)}
-                placeholder="Type your answer..."
+                placeholder="Type your answer or use the microphone..."
                 className="flex-1"
                 autoComplete="off"
-                disabled={isLoading}
-                />
-                <Button type="submit" size="icon" disabled={isLoading}>
+                disabled={isLoading || isRecording}
+              />
+              <Button type="button" size="icon" variant={isRecording ? 'destructive' : 'outline'} onClick={toggleRecording} disabled={isLoading}>
+                {isRecording ? <StopCircle className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                <span className="sr-only">{isRecording ? 'Stop recording' : 'Start recording'}</span>
+              </Button>
+              <Button type="submit" size="icon" disabled={isLoading || isRecording}>
                 <SendHorizonal className="h-4 w-4" />
                 <span className="sr-only">Send</span>
-                </Button>
+              </Button>
             </form>
-            </div>
+            {isRecording && <p className="text-xs text-center text-destructive mt-2 animate-pulse">Recording audio...</p>}
+          </div>
         )}
       </Card>
       {isInterviewFinished && evaluation && (
@@ -390,6 +482,12 @@ export function InteractiveScreening() {
                               <span className="font-semibold text-foreground/80">Answer: </span>
                               {item.answer}
                             </p>
+                             {item.toneAnalysis && (
+                              <p className="text-sm text-foreground/70">
+                                <span className="font-semibold text-foreground/80">Tone Analysis: </span>
+                                {item.toneAnalysis}
+                              </p>
+                            )}
                             <p className="text-sm text-foreground/70">
                               <span className="font-semibold text-foreground/80">Feedback: </span>
                               {item.feedback}

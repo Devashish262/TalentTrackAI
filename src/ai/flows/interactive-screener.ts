@@ -16,6 +16,7 @@ import {
   StartInterviewInputSchema,
   InterviewState,
 } from './interactive-screener-types';
+import { AudioAnalysisResult } from './audio-analysis';
 
 const NUMBER_OF_QUESTIONS = 4;
 
@@ -103,7 +104,8 @@ const nextQuestionPrompt = ai.definePrompt({
       resume: z.string().optional(),
       messages: z.array(z.object({
         role: z.enum(['user', 'model']),
-        content: z.string()
+        content: z.string(),
+        audioAnalysis: AudioAnalysisResult.optional(),
       })),
       behaviouralInterview: z.boolean(),
       technicalInterview: z.boolean(),
@@ -119,6 +121,9 @@ const nextQuestionPrompt = ai.definePrompt({
   The conversation so far:
   {{#each messages}}
     - {{role}}: {{content}}
+    {{#if audioAnalysis}}
+    (Tone: {{audioAnalysis.tone}}, Pace: {{audioAnalysis.speakingPace}})
+    {{/if}}
   {{/each}}
   
   Your task is to ask the next relevant interview question. Do not repeat previous questions.
@@ -158,6 +163,7 @@ const evaluationPrompt = ai.definePrompt({
         z.object({
           question: z.string(),
           answer: z.string(),
+          audioAnalysis: AudioAnalysisResult.optional(),
         })
       ),
     }),
@@ -174,10 +180,15 @@ const evaluationPrompt = ai.definePrompt({
   {{#each transcript}}
   Question: {{{question}}}
   Answer: {{{answer}}}
+  {{#if audioAnalysis}}
+  (Candidate's Tone: {{audioAnalysis.tone}}, Speaking Pace: {{audioAnalysis.speakingPace}})
+  {{/if}}
   ---
   {{/each}}
 
-  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context. Then, provide detailed, constructive feedback for each question and answer pair.
+  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context.
+  
+  Then, for each question, provide detailed, constructive feedback. Your feedback must also incorporate the candidate's tone. For example, if the answer was good but the tone was nervous, mention that. If the answer was weak but delivered confidently, point that out.
   `,
 });
 
@@ -214,20 +225,38 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
 
   // If we have asked enough questions, evaluate the interview
   if (questionsAsked >= NUMBER_OF_QUESTIONS) {
-    const transcript: { question: string; answer: string }[] = [];
+    const transcript: { question: string; answer: string, audioAnalysis?: AudioAnalysisResult }[] = [];
     for (let i = 0; i < state.messages.length; i += 2) {
       const question = state.messages[i]?.content;
-      const answer = state.messages[i + 1]?.content;
-      if (question && answer) {
-        transcript.push({ question, answer });
+      const answerMessage = state.messages[i + 1];
+      if (question && answerMessage) {
+        transcript.push({ 
+          question, 
+          answer: answerMessage.content,
+          audioAnalysis: answerMessage.audioAnalysis
+        });
       }
     }
-
+    
     const { output: evaluation } = await evaluationPrompt({
       jobDescription: state.jobDescription,
       interviewType: state.interviewType,
       transcript,
     });
+
+    // Augment feedback with tone analysis
+    if (evaluation?.detailedFeedback) {
+      evaluation.detailedFeedback = evaluation.detailedFeedback.map((fb, index) => {
+        const tone = transcript[index]?.audioAnalysis?.tone;
+        if (tone) {
+          return {
+            ...fb,
+            toneAnalysis: `The candidate's tone was perceived as ${tone}.`,
+          };
+        }
+        return fb;
+      });
+    }
 
     const finalMessage: InterviewMessage = {
       role: 'model',

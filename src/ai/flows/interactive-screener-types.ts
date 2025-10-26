@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { AudioAnalysisResultSchema } from './audio-analysis';
 
 // Define the shape of a single message in the interview
 export const InterviewMessageSchema = z.object({
   role: z.enum(['user', 'model']),
   content: z.string(),
+  audioAnalysis: AudioAnalysisResultSchema.optional().describe(
+    'Analysis of the user\'s tone and pace, if the input was audio.'
+  ),
 });
 export type InterviewMessage = z.infer<typeof InterviewMessageSchema>;
 
@@ -22,6 +26,7 @@ export const InterviewEvaluationSchema = z.object({
           .describe(
             "Constructive feedback on the candidate's answer based on the rubric."
           ),
+        toneAnalysis: z.string().optional().describe("An analysis of the candidate's tone during the answer.")
       })
     )
     .describe('Detailed, question-by-question feedback.'),

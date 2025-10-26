@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/ai-assisted-performance-review.ts';
 import '@/ai/flows/interactive-screener.ts';
+import '@/ai/flows/audio-analysis.ts';
