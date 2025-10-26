@@ -28,20 +28,26 @@ import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
+// Mock user data
+const mockUsers = {
+  'admin@example.com': { role: 'Management Admin' },
+  'recruiter@example.com': { role: 'HR Recruiter' },
+  'manager@example.com': { role: 'Senior Manager' },
+  'employee@example.com': { role: 'Employee' },
+  'candidate@example.com': { role: 'Candidate' },
+};
+
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -55,18 +61,26 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    const user = mockUsers[values.email as keyof typeof mockUsers];
+
+    if (user) {
+      // Simulate session management
+      sessionStorage.setItem('userRole', user.role);
+      sessionStorage.setItem('userEmail', values.email);
+
       toast({
         title: 'Login Successful',
-        description: `Welcome back!`,
+        description: `Welcome back! You are logged in as ${user.role}.`,
       });
       router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'An unknown error occurred.');
-    } finally {
-      setIsLoading(false);
+    } else {
+      setError('Invalid credentials. Please use one of the test accounts.');
     }
+    
+    setIsLoading(false);
   }
 
   return (

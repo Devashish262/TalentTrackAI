@@ -26,14 +26,8 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
 
 type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
-
-interface UserProfile {
-    role: UserRole;
-}
 
 const allNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['Management Admin', 'Senior Manager', 'HR Recruiter'] },
@@ -51,34 +45,26 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
-  
-  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
-
+  const [role, setRole] = useState<UserRole | null>(null);
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
-  
-  const role = userProfile?.role;
-  const isLoading = isUserLoading || isProfileLoading;
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    const userRole = sessionStorage.getItem('userRole') as UserRole | null;
+    if (!userRole) {
       router.push('/login');
-    }
-  }, [isUserLoading, user, router]);
-  
-  useEffect(() => {
-    if (role) {
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(role));
+    } else {
+      setRole(userRole);
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userRole));
       setNavItems(allowedNavItems);
       
       // Redirect if candidate is on the wrong page
-      if (role === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+      if (userRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
           router.push('/dashboard/screening');
       }
+      setIsLoading(false);
     }
-  }, [role, router, pathname]);
+  }, [router, pathname]);
 
 
   if (isLoading || !role) {
