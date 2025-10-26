@@ -13,11 +13,8 @@ export default function Home() {
       <header className="p-4 md:px-6 flex justify-between items-center">
         <Logo />
         <nav className="flex gap-2">
-            <Button asChild variant="ghost">
-                <Link href="/login">Login</Link>
-            </Button>
             <Button asChild>
-                <Link href="/signup">Sign Up</Link>
+                <Link href="/login">Login</Link>
             </Button>
         </nav>
       </header>

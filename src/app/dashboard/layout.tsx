@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { useDoc } from '@/firebase/firestore/use-doc';
+import { usePathname, useRouter } from 'next/navigation';
 import { UserNav } from '@/components/user-nav';
 import {
   BookUser,
@@ -30,9 +27,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
 
-type UserProfile = {
-  role: 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
-};
+type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
 
 const allNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['Management Admin', 'Senior Manager'] },
@@ -49,45 +44,38 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
+  const pathname = usePathname();
+  const [role, setRole] = useState<UserRole | null>(null);
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
-
-  const userProfileRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    // Mock fetching user role from session storage
+    const storedRole = sessionStorage.getItem('userRole') as UserRole | null;
+    
+    if (!storedRole) {
       router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-  
-  useEffect(() => {
-    if (userProfile) {
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userProfile.role));
+    } else {
+      setRole(storedRole);
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(storedRole));
       setNavItems(allowedNavItems);
+      
+      // Redirect if candidate is on the wrong page
+      if (storedRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+          router.push('/dashboard/screening');
+      } else {
+          setIsLoading(false);
+      }
     }
-  }, [userProfile]);
+  }, [router, pathname]);
 
-  if (isUserLoading || isProfileLoading || !userProfile) {
+
+  if (isLoading || !role) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
-  }
-  
-  if (userProfile.role === 'Candidate' && !router.toString().includes('/dashboard/screening')) {
-      router.push('/dashboard/screening');
-       return (
-          <div className="flex h-screen items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
-        );
   }
 
   return (

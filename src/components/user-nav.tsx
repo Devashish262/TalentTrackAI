@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,22 +14,26 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
-import { useAuth, useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
 
 export function UserNav() {
   const userAvatar = PlaceHolderImages.find(p => p.id === 'avatar-1');
-  const { user } = useUser();
-  const auth = useAuth();
   const router = useRouter();
+  const [email, setEmail] = useState<string | null>(null);
 
-  const handleLogout = async () => {
-    await signOut(auth);
+  useEffect(() => {
+    // In mock mode, get user info from session storage
+    const userEmail = sessionStorage.getItem('userEmail');
+    setEmail(userEmail);
+  }, []);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('userRole');
+    sessionStorage.removeItem('userEmail');
     router.push('/login');
   };
 
-  if (!user) {
+  if (!email) {
     return null;
   }
 
@@ -38,7 +43,7 @@ export function UserNav() {
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9 border">
             {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User avatar" data-ai-hint={userAvatar.imageHint} />}
-            <AvatarFallback>{user.email?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+            <AvatarFallback>{email.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
@@ -47,7 +52,7 @@ export function UserNav() {
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">My Account</p>
             <p className="text-xs leading-none text-muted-foreground">
-              {user.email}
+              {email}
             </p>
           </div>
         </DropdownMenuLabel>
