@@ -15,8 +15,8 @@ import {
   InterviewEvaluationSchema,
   StartInterviewInputSchema,
   InterviewState,
+  AudioAnalysisResult,
 } from './interactive-screener-types';
-import { AudioAnalysisResult } from './audio-analysis';
 
 const NUMBER_OF_QUESTIONS = 4;
 
@@ -105,7 +105,7 @@ const nextQuestionPrompt = ai.definePrompt({
       messages: z.array(z.object({
         role: z.enum(['user', 'model']),
         content: z.string(),
-        audioAnalysis: AudioAnalysisResult.optional(),
+        audioAnalysis: z.any().optional(),
       })),
       behaviouralInterview: z.boolean(),
       technicalInterview: z.boolean(),
@@ -163,7 +163,7 @@ const evaluationPrompt = ai.definePrompt({
         z.object({
           question: z.string(),
           answer: z.string(),
-          audioAnalysis: AudioAnalysisResult.optional(),
+          audioAnalysis: z.any().optional(),
         })
       ),
     }),
