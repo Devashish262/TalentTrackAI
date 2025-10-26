@@ -144,19 +144,6 @@ export default function LoginPage() {
             </Form>
           </CardContent>
         </Card>
-
-        <Alert>
-          <AlertTitle className="font-headline">Test Accounts</AlertTitle>
-          <AlertDescription>
-            <ul className="list-disc pl-5 mt-2 space-y-1 text-sm">
-                {Object.entries(mockUsers).map(([email, {role}]) => (
-                    <li key={email}>
-                        <span className="font-semibold">{role}:</span> <code className="font-code">{email}</code>
-                    </li>
-                ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
       </div>
     </div>
   );
