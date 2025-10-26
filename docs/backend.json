@@ -24,6 +24,18 @@
             "Employee",
             "Candidate"
           ]
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "title": {
+          "type": "string",
+          "description": "The user's job title."
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the user belongs to."
         }
       },
       "required": ["uid", "email", "role"]

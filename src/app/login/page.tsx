@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,30 +17,23 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-
-// Mock user data for demonstration
-const mockUsers = {
-  'admin@example.com': { role: 'Management Admin' },
-  'recruiter@example.com': { role: 'HR Recruiter' },
-  'manager@example.com': { role: 'Senior Manager' },
-  'employee@example.com': { role: 'Employee' },
-  'candidate@example.com': { role: 'Candidate' },
-};
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
-  password: z.string().min(1, { message: 'Password is required (any password will work for demo).' }),
+  password: z.string().min(1, { message: 'Password is required.' }),
 });
 
 export default function LoginPage() {
@@ -49,6 +41,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -62,24 +55,18 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Mock authentication logic
-    setTimeout(() => {
-        const user = (mockUsers as any)[values.email];
-        if (user) {
-            // Simulate successful login by storing role in session storage
-            sessionStorage.setItem('userRole', user.role);
-            sessionStorage.setItem('userEmail', values.email);
-            
-            toast({
-                title: 'Login Successful',
-                description: `Welcome back! You are logged in as ${user.role}.`,
-            });
-            router.push('/dashboard');
-        } else {
-            setError('Invalid email address. Please use one of the test accounts.');
-        }
-        setIsLoading(false);
-    }, 1000);
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Login Successful',
+        description: `Welcome back!`,
+      });
+      router.push('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'An unknown error occurred.');
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -92,7 +79,7 @@ export default function LoginPage() {
             </div>
             <CardTitle className="text-2xl font-headline">Login</CardTitle>
             <CardDescription>
-              Enter credentials for a test role below.
+              Use the provided credentials to log in as a specific role.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -129,7 +116,7 @@ export default function LoginPage() {
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
-                       <FormDescription>Any password will work for the demo.</FormDescription>
+                       <FormDescription>The default password is 'password'.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

@@ -26,8 +26,14 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
+
+interface UserProfile {
+    role: UserRole;
+}
 
 const allNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: ['Management Admin', 'Senior Manager', 'HR Recruiter'] },
@@ -45,29 +51,34 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [role, setRole] = useState<UserRole | null>(null);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  
+  const role = userProfile?.role;
+  const isLoading = isUserLoading || isProfileLoading;
 
   useEffect(() => {
-    // Mock fetching user role from session storage
-    const storedRole = sessionStorage.getItem('userRole') as UserRole | null;
-    
-    if (!storedRole) {
+    if (!isUserLoading && !user) {
       router.push('/login');
-    } else {
-      setRole(storedRole);
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(storedRole));
+    }
+  }, [isUserLoading, user, router]);
+  
+  useEffect(() => {
+    if (role) {
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(role));
       setNavItems(allowedNavItems);
       
       // Redirect if candidate is on the wrong page
-      if (storedRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+      if (role === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
           router.push('/dashboard/screening');
-      } else {
-          setIsLoading(false);
       }
     }
-  }, [router, pathname]);
+  }, [role, router, pathname]);
 
 
   if (isLoading || !role) {
