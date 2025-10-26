@@ -6,7 +6,7 @@
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { media, Part } from 'genkit';
+import { Part } from 'genkit';
 
 const AudioAnalysisInputSchema = z.object({
   audio: z.string().describe("A base64 encoded audio string, including the data URI prefix."),
@@ -25,7 +25,7 @@ export type AudioAnalysisResult = z.infer<typeof AudioAnalysisResultSchema>;
 
 const audioAnalysisPrompt = ai.definePrompt({
   name: 'audioAnalysisPrompt',
-  input: { schema: z.object({ audio: media() }) },
+  input: { schema: z.object({ audio: z.string() }) },
   output: { schema: AudioAnalysisResultSchema },
   prompt: `You are an expert voice analyst. Your task is to analyze the provided audio clip from a job interview.
   
@@ -35,7 +35,7 @@ const audioAnalysisPrompt = ai.definePrompt({
   3.  Analyze the speaker's pace. Determine if it is slow, normal, or fast.
   4.  Provide the output in the specified JSON format.
   
-  Audio for analysis: {{{audio}}}
+  Audio for analysis: {{media url=audio}}
   `,
 });
 
@@ -43,7 +43,7 @@ export async function analyzeAudioResponse(
   input: z.infer<typeof AudioAnalysisInputSchema>
 ): Promise<AudioAnalysisResult> {
     const response = await audioAnalysisPrompt(
-      { audio: { url: input.audio } },
+      { audio: input.audio },
     );
     return response.output!;
 }
