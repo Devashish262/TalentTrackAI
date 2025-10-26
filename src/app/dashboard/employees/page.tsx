@@ -16,7 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useCollection, useFirebase, setDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirebase, setDocumentNonBlocking, useMemoFirebase } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
 import { Loader2 } from "lucide-react";
@@ -27,7 +27,7 @@ export default function EmployeesPage() {
   const { toast } = useToast();
   const { firestore } = useFirebase();
 
-  const usersCollection = firestore ? collection(firestore, 'users') : null;
+  const usersCollection = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
   const { data: fetchedUsers, isLoading } = useCollection<Employee>(usersCollection);
 
   useEffect(() => {
