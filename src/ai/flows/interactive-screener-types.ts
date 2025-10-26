@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { AudioAnalysisResultSchema } from './audio-analysis';
+
+export const AudioAnalysisResultSchema = z.object({
+  transcription: z.string().describe('The verbatim transcription of the audio.'),
+  tone: z
+    .enum(['confident', 'nervous', 'enthusiastic', 'neutral', 'anxious', 'calm'])
+    .describe("The primary emotional tone of the speaker."),
+  speakingPace: z
+    .enum(['slow', 'normal', 'fast'])
+    .describe('The speaking pace of the candidate.'),
+});
+export type AudioAnalysisResult = z.infer<typeof AudioAnalysisResultSchema>;
 
 // Define the shape of a single message in the interview
 export const InterviewMessageSchema = z.object({

@@ -6,22 +6,11 @@
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { Part } from 'genkit';
+import { AudioAnalysisResultSchema, type AudioAnalysisResult } from './interactive-screener-types';
 
 const AudioAnalysisInputSchema = z.object({
   audio: z.string().describe("A base64 encoded audio string, including the data URI prefix."),
 });
-
-export const AudioAnalysisResultSchema = z.object({
-  transcription: z.string().describe('The verbatim transcription of the audio.'),
-  tone: z
-    .enum(['confident', 'nervous', 'enthusiastic', 'neutral', 'anxious', 'calm'])
-    .describe("The primary emotional tone of the speaker."),
-  speakingPace: z
-    .enum(['slow', 'normal', 'fast'])
-    .describe('The speaking pace of the candidate.'),
-});
-export type AudioAnalysisResult = z.infer<typeof AudioAnalysisResultSchema>;
 
 const audioAnalysisPrompt = ai.definePrompt({
   name: 'audioAnalysisPrompt',
