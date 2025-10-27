@@ -33,10 +33,23 @@ const mockUsers = [
   { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee' },
 ];
 
+const today = new Date();
 const mockInitialAttendance: AttendanceRecord[] = [
-  { id: 'att1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(new Date().getDate() - 2)), status: 'Present' },
-  { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(new Date().getDate() - 1)), status: 'Leave' },
-  { id: 'att3', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(new Date().getDate() - 2)), status: 'Present' },
+  // Dev Person's records
+  { id: 'att1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present' },
+  { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present' },
+  { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave' },
+  { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present' },
+  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present' },
+  
+  // Team Manager's records
+  { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present' },
+  { id: 'att7', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present' },
+  { id: 'att8', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present' },
+
+  // HR Person's records for demo
+   { id: 'att9', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present' },
+   { id: 'att10', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Leave' },
 ];
 // --- End Mock Data ---
 
@@ -57,8 +70,11 @@ export default function AttendancePage() {
   
   // In a real app, this would come from a user context
   const userRole = useMemo(() => {
-    const role = typeof window !== 'undefined' ? sessionStorage.getItem("userRole") : "Employee";
-    return role as "Management Admin" | "HR Recruiter" | "Senior Manager" | "Employee";
+    if (typeof window === 'undefined') return 'Employee';
+    const storedRole = sessionStorage.getItem("userRole");
+    const roleUser = mockUsers.find(u => u.role === storedRole);
+    if(roleUser) setCurrentUser(roleUser);
+    return storedRole as "Management Admin" | "HR Recruiter" | "Senior Manager" | "Employee";
   }, []);
 
   const isManagerOrHr = userRole === "Management Admin" || userRole === "HR Recruiter" || userRole === "Senior Manager";
@@ -118,11 +134,13 @@ export default function AttendancePage() {
     
     // In employee view, just show one badge
     if (!isManagerOrHr) {
-      return (
-         <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-full flex justify-center">
-            <Badge className={cn("h-5 w-auto px-1.5 text-xs", statusStyles[recordsForDay[0].status])}>{recordsForDay[0].status}</Badge>
-        </div>
-      );
+        const myRecord = recordsForDay.find(r => r.userId === currentUser.uid);
+        if (!myRecord) return null;
+         return (
+             <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-full flex justify-center">
+                <Badge className={cn("h-5 w-auto px-1.5 text-xs", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
+            </div>
+          );
     }
 
     // In manager view, show multiple dots
@@ -177,7 +195,7 @@ export default function AttendancePage() {
               </div>
             )}
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex justify-center">
             <Calendar
               mode="single"
               selected={date}
