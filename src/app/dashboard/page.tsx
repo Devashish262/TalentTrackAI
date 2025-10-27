@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock } from "lucide-react";
+import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -141,6 +141,79 @@ const ManagerAdminDashboard = () => (
     </>
 );
 
+const HRDashboard = () => (
+    <>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Open Positions
+            </CardTitle>
+            <Briefcase className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">12</div>
+            <p className="text-xs text-muted-foreground">
+              +2 since last month
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Active Candidates
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">+235</div>
+            <p className="text-xs text-muted-foreground">
+              +18% from last month
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
+            <UserCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">3</div>
+            <p className="text-xs text-muted-foreground">
+              As of today
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Employees on Leave
+            </CardTitle>
+            <CalendarOff className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">1</div>
+            <p className="text-xs text-muted-foreground">
+              Approved for today
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-1">
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Recruitment Funnel</CardTitle>
+                <CardDescription>Overview of the current hiring pipeline.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">Recruitment analytics chart would be displayed here.</p>
+            </CardContent>
+        </Card>
+      </div>
+    </>
+);
+
+
 const EmployeeDashboard = () => (
     <div className="grid gap-6">
         <Card className="flex items-center p-6 gap-6">
@@ -196,16 +269,40 @@ export default function DashboardPage() {
     setRole(storedRole);
   }, []);
 
-  const isManagerial = role === 'Management Admin' || role === 'Senior Manager' || role === 'HR Recruiter';
+  const renderDashboardByRole = () => {
+    switch(role) {
+      case 'Management Admin':
+      case 'Senior Manager':
+        return <ManagerAdminDashboard />;
+      case 'HR Recruiter':
+        return <HRDashboard />;
+      case 'Employee':
+        return <EmployeeDashboard />;
+      default:
+        return <EmployeeDashboard />;
+    }
+  }
+
+  const getDescriptionByRole = () => {
+     switch(role) {
+      case 'Management Admin':
+      case 'Senior Manager':
+        return "Welcome back! Here's a summary of your organization.";
+      case 'HR Recruiter':
+        return "Welcome back! Here's a summary of your recruitment and workforce activity.";
+      case 'Employee':
+      default:
+        return "Your personal dashboard.";
+    }
+  }
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        description={isManagerial ? "Welcome back! Here's a summary of your organization." : "Your personal dashboard."}
+        description={getDescriptionByRole()}
       />
-      {isManagerial ? <ManagerAdminDashboard /> : <EmployeeDashboard />}
+      {renderDashboardByRole()}
     </>
   );
 }
-
