@@ -97,11 +97,15 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
     setIsEditDialogOpen(false);
   };
   
-  const handleScheduleMeeting = () => {
+  const handleScheduleMeeting = (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const inviteEmail = formData.get("invite-email") as string;
+      
       // In a real app, this would integrate with a calendar API
       toast({
           title: "Meeting Scheduled (Simulated)",
-          description: `A meeting invite has been sent to ${employee.name}.`
+          description: `A meeting invite has been sent to ${inviteEmail}.`
       });
       setIsScheduleDialogOpen(false);
   }
@@ -201,19 +205,25 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
               Send a meeting invitation to {employee.name}.
             </DialogDescription>
           </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="meeting-title">Meeting Title</Label>
-                <Input id="meeting-title" name="meeting-title" defaultValue={`Sync-up with ${employee.name}`} />
-              </div>
-               <div className="space-y-2">
-                <Label htmlFor="meeting-time">Proposed Time</Label>
-                <Input id="meeting-time" name="meeting-time" type="datetime-local" />
-              </div>
-            </div>
+            <form id={`schedule-meeting-form-${employee.uid}`} onSubmit={handleScheduleMeeting}>
+                <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="invite-email">Recipient Email</Label>
+                    <Input id="invite-email" name="invite-email" type="email" defaultValue={employee.email} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="meeting-title">Meeting Title</Label>
+                    <Input id="meeting-title" name="meeting-title" defaultValue={`Sync-up with ${employee.name}`} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="meeting-time">Proposed Time</Label>
+                    <Input id="meeting-time" name="meeting-time" type="datetime-local" required />
+                </div>
+                </div>
+            </form>
           <DialogFooter>
             <Button onClick={() => setIsScheduleDialogOpen(false)} variant="outline">Cancel</Button>
-            <Button onClick={handleScheduleMeeting}>Send Invite</Button>
+            <Button type="submit" form={`schedule-meeting-form-${employee.uid}`}>Send Invite</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
