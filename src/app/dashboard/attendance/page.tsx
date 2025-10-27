@@ -40,7 +40,7 @@ const mockInitialAttendance: AttendanceRecord[] = [
   { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present' },
   { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave' },
   { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present' },
-  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present' },
+  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Absent' },
   
   // Team Manager's records
   { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present' },
@@ -55,9 +55,9 @@ const mockInitialAttendance: AttendanceRecord[] = [
 
 
 const statusStyles: Record<AttendanceStatus, string> = {
-  Present: "bg-green-500 hover:bg-green-600",
-  Leave: "bg-yellow-500 hover:bg-yellow-600",
-  Absent: "bg-red-500 hover:bg-red-600",
+  Present: "bg-green-500 text-white dark:bg-green-600 dark:text-white hover:bg-green-600 dark:hover:bg-green-700 border-green-500",
+  Leave: "bg-accent text-accent-foreground border-accent",
+  Absent: "bg-destructive text-destructive-foreground border-destructive",
 };
 
 export default function AttendancePage() {
@@ -138,7 +138,7 @@ export default function AttendancePage() {
         if (!myRecord) return null;
          return (
              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-full flex justify-center">
-                <Badge className={cn("h-5 w-auto px-1.5 text-xs", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
+                <Badge className={cn("h-auto w-auto px-1.5 text-xs", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
             </div>
           );
     }
@@ -258,3 +258,5 @@ export default function AttendancePage() {
     </>
   );
 }
+
+    
