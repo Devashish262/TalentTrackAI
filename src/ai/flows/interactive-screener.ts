@@ -47,38 +47,6 @@ const browseUrl = ai.defineTool(
   }
 );
 
-const scheduleInterview = ai.defineTool(
-  {
-    name: 'scheduleInterview',
-    description:
-      'Schedules a new interview in the calendar. Use this as a final step if the candidate is determined to be a good fit.',
-    inputSchema: z.object({
-      candidateEmail: z
-        .string()
-        .email()
-        .describe('The email address of the candidate to invite.'),
-      interviewDateTime: z
-        .string()
-        .datetime()
-        .describe(
-          'The proposed date and time for the interview in ISO 8601 format.'
-        ),
-      interviewTopic: z
-        .string()
-        .describe(
-          'A brief topic or title for the interview (e.g., "Technical Follow-up").'
-        ),
-    }),
-    outputSchema: z.string(),
-  },
-  async (input) => {
-    console.log('AI is scheduling an interview with:', input);
-    // In a real application, this would integrate with Google Calendar API
-    return `Successfully scheduled an interview with ${input.candidateEmail} on ${input.interviewDateTime}.`;
-  }
-);
-
-
 // ~~~ AI PROMPTS ~~~
 
 const firstQuestionPrompt = ai.definePrompt({
@@ -217,7 +185,7 @@ const evaluationPrompt = ai.definePrompt({
   ---
   {{/each}}
 
-  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context. If the candidate is a good fit, use the scheduleInterview tool to propose a follow-up interview.
+  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context.
   
   Then, for each question, provide detailed, constructive feedback. Your feedback must also incorporate the candidate's tone. For example, if the answer was good but the tone was nervous, mention that. If the answer was weak but delivered confidently, point that out.
   `,
@@ -277,7 +245,6 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
         },
         {
             model: 'googleai/gemini-2.5-flash',
-            tools: [scheduleInterview],
         }
     );
 

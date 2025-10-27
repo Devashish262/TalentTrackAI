@@ -53,6 +53,7 @@ export type Employee = {
 const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
 
   const handleDeactivate = () => {
     let originalEmployees: Employee[] = [];
@@ -95,6 +96,15 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
     });
     setIsEditDialogOpen(false);
   };
+  
+  const handleScheduleMeeting = () => {
+      // In a real app, this would integrate with a calendar API
+      toast({
+          title: "Meeting Scheduled (Simulated)",
+          description: `A meeting invite has been sent to ${employee.name}.`
+      });
+      setIsScheduleDialogOpen(false);
+  }
 
   return (
     <>
@@ -109,6 +119,9 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => setIsEditDialogOpen(true)}>
             Edit Profile
+          </DropdownMenuItem>
+           <DropdownMenuItem onSelect={() => setIsScheduleDialogOpen(true)}>
+            Schedule Meeting
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <AlertDialog>
@@ -176,6 +189,31 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
           </form>
           <DialogFooter>
             <Button type="submit" form={`edit-form-${employee.uid}`}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+       <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Schedule Meeting</DialogTitle>
+            <DialogDescription>
+              Send a meeting invitation to {employee.name}.
+            </DialogDescription>
+          </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="meeting-title">Meeting Title</Label>
+                <Input id="meeting-title" name="meeting-title" defaultValue={`Sync-up with ${employee.name}`} />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="meeting-time">Proposed Time</Label>
+                <Input id="meeting-time" name="meeting-time" type="datetime-local" />
+              </div>
+            </div>
+          <DialogFooter>
+            <Button onClick={() => setIsScheduleDialogOpen(false)} variant="outline">Cancel</Button>
+            <Button onClick={handleScheduleMeeting}>Send Invite</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
