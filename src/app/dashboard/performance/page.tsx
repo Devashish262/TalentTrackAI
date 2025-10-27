@@ -1,8 +1,68 @@
+
+"use client";
+
+import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/page-header";
 import { PerformanceReviewForm } from "./performance-form";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Star } from "lucide-react";
 
-export default function PerformancePage() {
-  return (
+type UserRole = 'Senior Manager' | 'Employee' | 'Management Admin';
+
+const mockPastReviews = [
+    {
+        id: "rev1",
+        date: "2023-12-15",
+        manager: "Team Manager",
+        summary: "Exceeded expectations in all key areas, particularly in project leadership and team collaboration. Consistently delivered high-quality work ahead of schedule.",
+        rating: 5,
+        feedback: "Keep up the excellent work. Focus on mentoring junior developers in the next quarter."
+    },
+    {
+        id: "rev2",
+        date: "2023-06-20",
+        manager: "Team Manager",
+        summary: "Met expectations for the quarter. Strong technical skills but could improve on proactive communication with stakeholders.",
+        rating: 4,
+        feedback: "Let's work on providing more regular updates to project leads."
+    }
+];
+
+const EmployeePerformanceView = () => (
+    <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">My Past Reviews</CardTitle>
+            <CardDescription>A record of your past performance assessments.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+                {mockPastReviews.map((review, index) => (
+                    <AccordionItem value={`item-${index}`} key={review.id}>
+                        <AccordionTrigger>
+                            <div className="flex justify-between w-full pr-4">
+                                <span>{review.date} - Review by {review.manager}</span>
+                                <div className="flex items-center">
+                                    {Array.from({ length: 5 }).map((_, i) => (
+                                        <Star key={i} className={`h-4 w-4 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'fill-muted stroke-muted-foreground'}`} />
+                                    ))}
+                                </div>
+                            </div>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                            <div className="space-y-3 prose prose-sm max-w-none">
+                                <p><strong>Summary:</strong> {review.summary}</p>
+                                <p><strong>Feedback:</strong> {review.feedback}</p>
+                            </div>
+                        </AccordionContent>
+                    </AccordionItem>
+                ))}
+            </Accordion>
+        </CardContent>
+    </Card>
+);
+
+const ManagerPerformanceView = () => (
     <>
       <PageHeader
         title="Performance Review"
@@ -12,5 +72,34 @@ export default function PerformancePage() {
         <PerformanceReviewForm />
       </div>
     </>
-  );
+);
+
+
+export default function PerformancePage() {
+    const [role, setRole] = useState<UserRole | null>(null);
+
+    useEffect(() => {
+        const storedRole = sessionStorage.getItem('userRole') as UserRole;
+        setRole(storedRole);
+    }, []);
+
+    if (!role) {
+        return null; // or a loading spinner
+    }
+
+    if (role === 'Employee') {
+        return (
+            <>
+                <PageHeader
+                    title="My Performance"
+                    description="Review your goals and past performance assessments."
+                />
+                <div className="max-w-4xl mx-auto">
+                    <EmployeePerformanceView />
+                </div>
+            </>
+        );
+    }
+    
+    return <ManagerPerformanceView />;
 }

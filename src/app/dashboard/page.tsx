@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -8,9 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { BarChart, Briefcase, TrendingUp, Users } from "lucide-react";
+import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+
 
 const chartData = [
   { month: "January", sentiment: 85 },
@@ -28,13 +33,20 @@ const chartConfig = {
   },
 };
 
-export default function DashboardPage() {
-  return (
+type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
+
+// Mock user data for employee view
+const mockEmployee = {
+  name: 'Dev Person',
+  title: 'Software Engineer',
+  department: 'Engineering',
+  avatar: PlaceHolderImages.find(p => p.id === 'avatar-4')?.imageUrl,
+  imageHint: PlaceHolderImages.find(p => p.id === 'avatar-4')?.imageHint,
+};
+
+
+const ManagerAdminDashboard = () => (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Welcome back! Here's a summary of your organization."
-      />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -127,5 +139,73 @@ export default function DashboardPage() {
         </Card>
       </div>
     </>
+);
+
+const EmployeeDashboard = () => (
+    <div className="grid gap-6">
+        <Card className="flex items-center p-6 gap-6">
+            <Avatar className="h-20 w-20 border-2 border-primary">
+                {mockEmployee.avatar && <AvatarImage src={mockEmployee.avatar} alt={mockEmployee.name} data-ai-hint={mockEmployee.imageHint} />}
+                <AvatarFallback className="text-2xl"><User /></AvatarFallback>
+            </Avatar>
+            <div>
+                <h2 className="text-2xl font-bold text-foreground">Welcome back, {mockEmployee.name}!</h2>
+                <p className="text-muted-foreground">{mockEmployee.title} &middot; {mockEmployee.department}</p>
+            </div>
+        </Card>
+        <div className="grid gap-4 md:grid-cols-2">
+             <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline text-lg">My Attendance</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Last 5 Days</span>
+                        <div className="flex items-center gap-1">
+                            <CheckCircle className="text-green-500"/>
+                            <CheckCircle className="text-green-500"/>
+                            <CheckCircle className="text-green-500"/>
+                            <Clock className="text-yellow-500"/>
+                            <CheckCircle className="text-green-500"/>
+                        </div>
+                    </div>
+                     <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Leave Balance</span>
+                        <span className="font-bold">12 days</span>
+                    </div>
+                </CardContent>
+            </Card>
+            <Card>
+                 <CardHeader>
+                    <CardTitle className="font-headline text-lg">My Tasks</CardTitle>
+                </CardHeader>
+                 <CardContent className="space-y-2">
+                   <p className="text-sm text-muted-foreground">No pending tasks.</p>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
+);
+
+
+export default function DashboardPage() {
+  const [role, setRole] = useState<UserRole | null>(null);
+
+  useEffect(() => {
+    const storedRole = sessionStorage.getItem('userRole') as UserRole;
+    setRole(storedRole);
+  }, []);
+
+  const isManagerial = role === 'Management Admin' || role === 'Senior Manager' || role === 'HR Recruiter';
+
+  return (
+    <>
+      <PageHeader
+        title="Dashboard"
+        description={isManagerial ? "Welcome back! Here's a summary of your organization." : "Your personal dashboard."}
+      />
+      {isManagerial ? <ManagerAdminDashboard /> : <EmployeeDashboard />}
+    </>
   );
 }
+
