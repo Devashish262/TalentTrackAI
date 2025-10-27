@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { User, Check, X } from "lucide-react";
-import type { DayPicker } from "react-day-picker";
+import type { DayPicker, DayContentProps } from "react-day-picker";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -41,9 +41,13 @@ const mockInitialAttendance: AttendanceRecord[] = [
   { id: 'att1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
   { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
   { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave', verified: true },
+  { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present', verified: true },
+  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 6)), status: 'Absent', verified: true },
   { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
   { id: 'att7', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
+  { id: 'att8', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Leave', verified: true },
   { id: 'att9', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
+  { id: 'att10', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present', verified: true },
 
   // --- Pending Records for Today & Yesterday ---
   { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: today, status: 'Unmarked', pendingStatus: 'Present', verified: false },
@@ -53,9 +57,9 @@ const mockInitialAttendance: AttendanceRecord[] = [
 
 
 const statusStyles: Record<AttendanceStatus, string> = {
-  Present: "bg-green-500 text-white dark:bg-green-600 dark:text-white hover:bg-green-600 dark:hover:bg-green-700 border-green-500",
-  Leave: "bg-accent text-accent-foreground border-accent",
-  Absent: "bg-destructive text-destructive-foreground border-destructive",
+  Present: "bg-green-500 text-white dark:bg-green-600 dark:text-white hover:bg-green-600 dark:hover:bg-green-700 border-transparent",
+  Leave: "border-transparent bg-accent text-accent-foreground",
+  Absent: "border-transparent bg-destructive text-destructive-foreground",
 };
 
 const pendingStyles = "bg-yellow-400/80 text-yellow-900 border-yellow-400 dark:bg-yellow-600/80 dark:text-yellow-100 dark:border-yellow-600";
@@ -180,42 +184,41 @@ export default function AttendancePage() {
   }, [date, attendanceRecords, isManagerOrHr]);
 
 
-  const DayContent = (props: { date: Date }) => {
+  const DayContent = (props: DayContentProps) => {
     const recordsForDay = displayedRecords.filter(rec => isSameDay(rec.date, props.date));
     
-    if (recordsForDay.length === 0) return null;
+    if (recordsForDay.length === 0) return <>{props.dayNumber}</>;
     
     if (!isManagerOrHr) {
         const myRecord = recordsForDay.find(r => r.userId === currentUser.uid);
-        if (!myRecord) return null;
+        if (!myRecord) return <>{props.dayNumber}</>;
         
+        let badgeContent = null;
+
         if (myRecord.pendingStatus && !myRecord.verified) {
-             return (
-                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-full flex justify-center">
-                    <Badge className={cn("h-auto w-auto px-1.5 text-xs", pendingStyles)}>Pending</Badge>
-                </div>
-            );
+             badgeContent = <Badge className={cn("h-auto w-auto px-1.5 py-0 text-[10px] absolute bottom-1 left-1/2 -translate-x-1/2", pendingStyles)}>Pending</Badge>
+        } else if (myRecord.status !== 'Unmarked') {
+             badgeContent = <Badge className={cn("h-auto w-auto px-1.5 py-0 text-[10px] absolute bottom-1 left-1/2 -translate-x-1/2", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
         }
-        if (myRecord.status !== 'Unmarked') {
-             return (
-                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-full flex justify-center">
-                    <Badge className={cn("h-auto w-auto px-1.5 text-xs", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
-                </div>
-              );
-        }
-        return null;
+
+        return <>{props.dayNumber}{badgeContent}</>;
     }
 
     // In manager view, show multiple dots
     const uniqueRecords = recordsForDay.filter(rec => rec.status !== 'Unmarked' || rec.pendingStatus);
 
     return (
-      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex space-x-1">
-        {uniqueRecords.slice(0, 3).map(rec => (
-           <div key={rec.id} className={cn("h-1.5 w-1.5 rounded-full", rec.verified ? statusStyles[rec.status as AttendanceStatus] : pendingStyles)} title={`${rec.userName}: ${rec.pendingStatus ? `Pending ${rec.pendingStatus}`: rec.status}`}></div>
-        ))}
-         {uniqueRecords.length > 3 && <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" title={`+${uniqueRecords.length - 3} more`}></div>}
-      </div>
+        <>
+            {props.dayNumber}
+            {uniqueRecords.length > 0 && (
+                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex space-x-1">
+                    {uniqueRecords.slice(0, 3).map(rec => (
+                    <div key={rec.id} className={cn("h-1.5 w-1.5 rounded-full", rec.verified ? statusStyles[rec.status as AttendanceStatus] : pendingStyles)} title={`${rec.userName}: ${rec.pendingStatus ? `Pending ${rec.pendingStatus}`: rec.status}`}></div>
+                    ))}
+                    {uniqueRecords.length > 3 && <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" title={`+${uniqueRecords.length - 3} more`}></div>}
+                </div>
+            )}
+      </>
     );
   };
 
@@ -342,3 +345,5 @@ export default function AttendancePage() {
     </>
   );
 }
+
+    
