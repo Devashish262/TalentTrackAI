@@ -53,9 +53,21 @@ const scheduleInterview = ai.defineTool(
     description:
       'Schedules a new interview in the calendar. Use this as a final step if the candidate is determined to be a good fit.',
     inputSchema: z.object({
-      candidateEmail: z.string().email().describe('The email address of the candidate to invite.'),
-      interviewDateTime: z.string().datetime().describe('The proposed date and time for the interview in ISO 8601 format.'),
-      interviewTopic: z.string().describe('A brief topic or title for the interview (e.g., "Technical Follow-up").'),
+      candidateEmail: z
+        .string()
+        .email()
+        .describe('The email address of the candidate to invite.'),
+      interviewDateTime: z
+        .string()
+        .datetime()
+        .describe(
+          'The proposed date and time for the interview in ISO 8601 format.'
+        ),
+      interviewTopic: z
+        .string()
+        .describe(
+          'A brief topic or title for the interview (e.g., "Technical Follow-up").'
+        ),
     }),
     outputSchema: z.string(),
   },
@@ -205,7 +217,7 @@ const evaluationPrompt = ai.definePrompt({
   ---
   {{/each}}
 
-  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context.
+  Provide a comprehensive overall assessment of the candidate based on the '{{interviewType}}' context. If the candidate is a good fit, use the scheduleInterview tool to propose a follow-up interview.
   
   Then, for each question, provide detailed, constructive feedback. Your feedback must also incorporate the candidate's tone. For example, if the answer was good but the tone was nervous, mention that. If the answer was weak but delivered confidently, point that out.
   `,
