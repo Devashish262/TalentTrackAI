@@ -10,11 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck } from "lucide-react";
+import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Badge } from "@/components/ui/badge";
 
 
 const chartData = [
@@ -202,11 +203,39 @@ const HRDashboard = () => (
       <div className="grid gap-4 lg:grid-cols-1">
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline">Recruitment Funnel</CardTitle>
-                <CardDescription>Overview of the current hiring pipeline.</CardDescription>
+                <CardTitle className="font-headline">Recent Activity</CardTitle>
+                <CardDescription>An overview of recent recruitment events.</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-sm text-muted-foreground">Recruitment analytics chart would be displayed here.</p>
+                <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                        <div className="bg-green-100 dark:bg-green-900 p-2 rounded-full">
+                            <UserPlus className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            <span className="font-semibold text-foreground">Alice Johnson</span> applied for the <span className="font-semibold text-foreground">Senior React Developer</span> position.
+                        </p>
+                        <Badge variant="outline">2 hours ago</Badge>
+                    </div>
+                    <div className="flex items-center gap-4">
+                         <div className="bg-blue-100 dark:bg-blue-900 p-2 rounded-full">
+                            <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            Interview scheduled with <span className="font-semibold text-foreground">Bob Williams</span> for tomorrow.
+                        </p>
+                        <Badge variant="outline">1 day ago</Badge>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <div className="bg-green-100 dark:bg-green-900 p-2 rounded-full">
+                            <UserPlus className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            <span className="font-semibold text-foreground">Charlie Brown</span> applied for the <span className="font-semibold text-foreground">UX Designer</span> position.
+                        </p>
+                         <Badge variant="outline">3 days ago</Badge>
+                    </div>
+                </div>
             </CardContent>
         </Card>
       </div>
