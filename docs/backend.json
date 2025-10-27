@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -39,6 +40,28 @@
         }
       },
       "required": ["uid", "email", "role"]
+    },
+    "Attendance": {
+      "title": "Attendance Record",
+      "description": "Represents a single attendance record for a user on a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user this record belongs to."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of the attendance record."
+        },
+        "status": {
+          "type": "string",
+          "description": "The attendance status for the day.",
+          "enum": ["Present", "Absent", "Leave"]
+        }
+      },
+      "required": ["userId", "date", "status"]
     }
   },
   "auth": {
@@ -52,6 +75,12 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Stores user profile data, including their role for role-based access control."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": {
+        "$ref": "#/entities/Attendance"
+      },
+      "description": "Stores daily attendance records for all users."
     }
   }
 }
