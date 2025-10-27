@@ -47,6 +47,25 @@ const browseUrl = ai.defineTool(
   }
 );
 
+const scheduleInterview = ai.defineTool(
+  {
+    name: 'scheduleInterview',
+    description:
+      'Schedules a new interview in the calendar. Use this as a final step if the candidate is determined to be a good fit.',
+    inputSchema: z.object({
+      candidateEmail: z.string().email().describe('The email address of the candidate to invite.'),
+      interviewDateTime: z.string().datetime().describe('The proposed date and time for the interview in ISO 8601 format.'),
+      interviewTopic: z.string().describe('A brief topic or title for the interview (e.g., "Technical Follow-up").'),
+    }),
+    outputSchema: z.string(),
+  },
+  async (input) => {
+    console.log('AI is scheduling an interview with:', input);
+    // In a real application, this would integrate with Google Calendar API
+    return `Successfully scheduled an interview with ${input.candidateEmail} on ${input.interviewDateTime}.`;
+  }
+);
+
 
 // ~~~ AI PROMPTS ~~~
 
@@ -238,11 +257,17 @@ export async function postAnswer(state: InterviewState): Promise<InterviewState>
       }
     }
     
-    const { output: evaluation } = await evaluationPrompt({
-      jobDescription: state.jobDescription,
-      interviewType: state.interviewType,
-      transcript,
-    });
+    const { output: evaluation } = await evaluationPrompt(
+        {
+        jobDescription: state.jobDescription,
+        interviewType: state.interviewType,
+        transcript,
+        },
+        {
+            model: 'googleai/gemini-2.5-flash',
+            tools: [scheduleInterview],
+        }
+    );
 
     // Augment feedback with tone analysis
     if (evaluation?.detailedFeedback) {
