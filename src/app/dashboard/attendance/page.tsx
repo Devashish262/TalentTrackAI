@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -26,7 +26,6 @@ interface AttendanceRecord {
   pendingStatus?: AttendanceStatus; // What the employee submitted
   verified: boolean;
 }
-
 
 // --- Mock Data ---
 const mockUsers = [
@@ -61,13 +60,45 @@ const statusStyles: Record<AttendanceStatus, string> = {
 
 const pendingStyles = "bg-yellow-400/80 text-yellow-900 border-yellow-400 dark:bg-yellow-600/80 dark:text-yellow-100 dark:border-yellow-600";
 
+interface ToastInfo {
+    type: 'approved' | 'rejected' | 'submitted';
+    userName?: string;
+    status?: string;
+    date?: Date;
+}
+
 export default function AttendancePage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(mockInitialAttendance);
   const [currentUser, setCurrentUser] = useState(mockUsers[3]); // Default to Employee view
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
+  const [toastInfo, setToastInfo] = useState<ToastInfo | null>(null);
+
   const { toast } = useToast();
   
+    useEffect(() => {
+        if (toastInfo) {
+            switch(toastInfo.type) {
+                case 'approved':
+                    toast({ title: "Attendance Approved", description: `${toastInfo.userName}'s status is now '${toastInfo.status}'.` });
+                    break;
+                case 'rejected':
+                    toast({ title: "Attendance Rejected", description: `The pending request for ${toastInfo.userName} has been removed.` });
+                    break;
+                case 'submitted':
+                    if (toastInfo.date) {
+                         toast({
+                            title: "Attendance Submitted",
+                            description: `Your request for "${toastInfo.status}" on ${format(toastInfo.date, "PPP")} is pending approval.`,
+                        });
+                    }
+                    break;
+            }
+            setToastInfo(null);
+        }
+    }, [toastInfo, toast]);
+
+
   const userRole = useMemo(() => {
     if (typeof window === 'undefined') return 'Employee';
     const storedRole = sessionStorage.getItem("userRole");
@@ -115,20 +146,17 @@ export default function AttendancePage() {
       }
     });
 
-    toast({
-      title: "Attendance Submitted",
-      description: `Your request for "${status}" on ${format(date, "PPP")} is pending approval.`,
-    });
+    setToastInfo({ type: 'submitted', status: status, date: date });
   };
 
   const handleVerification = (recordId: string, action: 'approve' | 'reject') => {
      setAttendanceRecords(prev => prev.map(rec => {
         if (rec.id === recordId) {
             if (action === 'approve' && rec.pendingStatus) {
-                toast({ title: "Attendance Approved", description: `${rec.userName}'s status is now '${rec.pendingStatus}'.` });
+                setToastInfo({ type: 'approved', userName: rec.userName, status: rec.pendingStatus });
                 return { ...rec, status: rec.pendingStatus, pendingStatus: undefined, verified: true };
             } else { // Reject
-                toast({ title: "Attendance Rejected", description: `The pending request for ${rec.userName} has been removed.` });
+                setToastInfo({ type: 'rejected', userName: rec.userName });
                 return { ...rec, pendingStatus: undefined };
             }
         }
@@ -314,5 +342,3 @@ export default function AttendancePage() {
     </>
   );
 }
-
-    
