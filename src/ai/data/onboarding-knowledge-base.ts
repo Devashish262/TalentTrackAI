@@ -9,9 +9,9 @@ export const onboardingKnowledgeBase = `
 ## 1. Payroll Information
 
 - **Pay Schedule**: Employees are paid bi-weekly on Fridays. The pay period ends the preceding Saturday.
-- **Accessing Pay Stubs**: You can view your pay stubs through the "Payroll" section of the TalentTrack AI dashboard.
-- **Direct Deposit**: To set up or change your direct deposit information, please go to the "Payroll" section in your profile settings and fill out the secure form. Changes may take one pay cycle to take effect.
-- **Tax Forms**: W-4 and other tax-related forms can be found and updated in the "Documents" section of the "Payroll" page.
+- **Accessing Pay Stubs**: You can view your pay stubs through the "Payroll" page, accessible from the main navigation menu.
+- **Direct Deposit**: To set up or change your direct deposit information, please go to the "Profile" section of the "Settings" page and fill out the secure form. Changes may take one pay cycle to take effect.
+- **Tax Forms**: W-4 and other tax-related forms can also be found and updated in the "Settings" page.
 
 ## 2. Company Policies
 
