@@ -6,9 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SendHorizonal, Bot } from "lucide-react";
+import { SendHorizonal, Bot, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { answerOnboardingQuestion } from "@/ai/flows/onboarding-assistant";
+import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   id: number;
@@ -25,10 +27,11 @@ export default function OnboardingPage() {
     },
   ]);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const botAvatar = PlaceHolderImages.find(p => p.id === 'avatar-2');
   const userAvatar = PlaceHolderImages.find(p => p.id === 'avatar-1');
-
+  const { toast } = useToast();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -38,9 +41,9 @@ export default function OnboardingPage() {
     scrollToBottom();
   }, [messages]);
   
-  const handleSend = (e: FormEvent) => {
+  const handleSend = async (e: FormEvent) => {
     e.preventDefault();
-    if (input.trim() === "") return;
+    if (input.trim() === "" || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now(),
@@ -49,16 +52,32 @@ export default function OnboardingPage() {
     };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setIsLoading(true);
 
-    // Simulate bot response
-    setTimeout(() => {
+    try {
+      const result = await answerOnboardingQuestion({ question: input });
       const botResponse: Message = {
         id: Date.now() + 1,
-        text: `You asked about "${input}". Here's some information from the company handbook... (This is a simulated response).`,
+        text: result.answer,
         sender: "bot",
       };
       setMessages((prev) => [...prev, botResponse]);
-    }, 1000);
+    } catch (error) {
+      console.error("Error with onboarding assistant:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "The AI assistant is currently unavailable. Please try again later.",
+      });
+       const errorMessage: Message = {
+        id: Date.now() + 1,
+        text: "I'm sorry, but I'm having trouble connecting right now. Please try again in a moment.",
+        sender: "bot",
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -84,7 +103,7 @@ export default function OnboardingPage() {
               )}
               <div
                 className={cn(
-                  "max-w-md rounded-lg px-4 py-3 text-sm",
+                  "max-w-md rounded-lg px-4 py-3 text-sm whitespace-pre-wrap",
                   message.sender === "user"
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted"
@@ -100,6 +119,18 @@ export default function OnboardingPage() {
               )}
             </div>
           ))}
+           {isLoading && (
+             <div className="flex items-start gap-4">
+                 <Avatar className="h-9 w-9 border">
+                  <AvatarFallback>
+                    <Bot size={20} />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="max-w-md rounded-lg px-4 py-3 text-sm bg-muted flex items-center">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                </div>
+             </div>
+          )}
           <div ref={messagesEndRef} />
         </CardContent>
         <div className="border-t p-4">
@@ -110,8 +141,9 @@ export default function OnboardingPage() {
               placeholder="Ask a question..."
               className="flex-1"
               autoComplete="off"
+              disabled={isLoading}
             />
-            <Button type="submit" size="icon">
+            <Button type="submit" size="icon" disabled={isLoading}>
               <SendHorizonal className="h-4 w-4" />
               <span className="sr-only">Send</span>
             </Button>
