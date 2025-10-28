@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
@@ -66,12 +67,12 @@ export default function OnboardingPage() {
       console.error("Error with onboarding assistant:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "The AI assistant is currently unavailable. Please try again later.",
+        title: "AI Service Unavailable",
+        description: "The AI assistant is currently overloaded. Please try again in a few moments.",
       });
        const errorMessage: Message = {
         id: Date.now() + 1,
-        text: "I'm sorry, but I'm having trouble connecting right now. Please try again in a moment.",
+        text: "I'm sorry, I'm experiencing high traffic right now and can't respond. Please try again in a little bit.",
         sender: "bot",
       };
       setMessages((prev) => [...prev, errorMessage]);
