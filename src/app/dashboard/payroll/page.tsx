@@ -25,6 +25,7 @@ const mockPayrollData = [
     { id: 'pay2', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-04-01 to 2024-04-30', amount: 4950, status: 'Paid' },
     { id: 'pay3', employeeId: '3', employeeName: 'Team Manager', payPeriod: '2024-05-01 to 2024-05-31', amount: 7500, status: 'Paid' },
     { id: 'pay4', employeeId: '2', employeeName: 'HR Person', payPeriod: '2024-05-01 to 2024-05-31', amount: 6000, status: 'Paid' },
+    { id: 'pay5', employeeId: '1', employeeName: 'Admin User', payPeriod: '2024-05-01 to 2024-05-31', amount: 9000, status: 'Paid' },
 ];
 
 const mockCurrentEmployeeId = '4'; // Simulating logged in employee 'Dev Person'
@@ -70,7 +71,7 @@ export default function PayrollPage() {
             </PageHeader>
 
             {role === 'Management Admin' ? (
-                <AdminPayrollView />
+                <AdminPayrollView onSelectPayslip={setSelectedPayslip} />
             ) : (
                 <EmployeePayrollView onSelectPayslip={setSelectedPayslip} />
             )}
@@ -153,11 +154,12 @@ const EmployeePayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any)
     );
 };
 
-const AdminPayrollView = () => {
+const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) => void }) => {
     return (
         <Card>
             <CardHeader>
                 <CardTitle className="font-headline">Company Payroll Overview</CardTitle>
+                 <CardDescription>Click a row to see a detailed summary.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Table>
@@ -171,7 +173,7 @@ const AdminPayrollView = () => {
                     </TableHeader>
                     <TableBody>
                         {mockPayrollData.map((slip) => (
-                            <TableRow key={slip.id}>
+                            <TableRow key={slip.id} onClick={() => onSelectPayslip(slip)} className="cursor-pointer">
                                 <TableCell className="font-medium">{slip.employeeName}</TableCell>
                                 <TableCell>{slip.payPeriod}</TableCell>
                                 <TableCell>${slip.amount.toFixed(2)}</TableCell>

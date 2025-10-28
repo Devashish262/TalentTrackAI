@@ -29,10 +29,10 @@ interface AttendanceRecord {
 
 // --- Mock Data ---
 const mockUsers = [
-  { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin' },
-  { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter' },
-  { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager' },
-  { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee' },
+    { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin' },
+    { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter' },
+    { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager' },
+    { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee' },
 ];
 
 const today = new Date();
@@ -187,28 +187,12 @@ export default function AttendancePage() {
   const DayContent = (props: DayContentProps) => {
     const recordsForDay = displayedRecords.filter(rec => isSameDay(rec.date, props.date));
     
-    if (recordsForDay.length === 0) return <>{props.dayNumber}</>;
-    
-    if (!isManagerOrHr) {
-        const myRecord = recordsForDay.find(r => r.userId === currentUser.uid);
-        if (!myRecord) return <>{props.dayNumber}</>;
-        
-        let badgeContent = null;
+    if (recordsForDay.length === 0) return <div className="relative flex justify-center items-center h-full w-full">{props.dayNumber}</div>;
 
-        if (myRecord.pendingStatus && !myRecord.verified) {
-             badgeContent = <Badge className={cn("h-auto w-auto px-1.5 py-0 text-[10px] absolute bottom-1 left-1/2 -translate-x-1/2", pendingStyles)}>Pending</Badge>
-        } else if (myRecord.status !== 'Unmarked') {
-             badgeContent = <Badge className={cn("h-auto w-auto px-1.5 py-0 text-[10px] absolute bottom-1 left-1/2 -translate-x-1/2", statusStyles[myRecord.status])}>{myRecord.status}</Badge>
-        }
-
-        return <>{props.dayNumber}{badgeContent}</>;
-    }
-
-    // In manager view, show multiple dots
     const uniqueRecords = recordsForDay.filter(rec => rec.status !== 'Unmarked' || rec.pendingStatus);
 
     return (
-        <>
+        <div className="relative flex justify-center items-center h-full w-full">
             {props.dayNumber}
             {uniqueRecords.length > 0 && (
                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex space-x-1">
@@ -218,7 +202,7 @@ export default function AttendancePage() {
                     {uniqueRecords.length > 3 && <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" title={`+${uniqueRecords.length - 3} more`}></div>}
                 </div>
             )}
-      </>
+      </div>
     );
   };
 
@@ -262,6 +246,9 @@ export default function AttendancePage() {
               className="p-0"
               components={{
                 DayContent: DayContent,
+              }}
+              classNames={{
+                  day_content: 'relative flex items-center justify-center h-full w-full',
               }}
             />
           </CardContent>
@@ -345,5 +332,3 @@ export default function AttendancePage() {
     </>
   );
 }
-
-    
