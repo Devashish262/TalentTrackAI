@@ -14,7 +14,14 @@ import { User, Check, X } from "lucide-react";
 import type { DayPicker, DayContentProps } from "react-day-picker";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
-import { mockUsers, mockInitialAttendance, type AttendanceRecord } from "@/lib/mock-data";
+import { mockUsers, mockInitialAttendance, type AttendanceRecord, type Employee } from "@/lib/mock-data";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 type AttendanceStatus = "Present" | "Leave" | "Absent";
 
@@ -39,6 +46,8 @@ export default function AttendancePage() {
   const [currentUser, setCurrentUser] = useState(mockUsers.find(u => u.role === "Employee")!); 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
   const [toastInfo, setToastInfo] = useState<ToastInfo | null>(null);
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
+  const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState<Employee | null>(null);
 
   const { toast } = useToast();
   
@@ -128,6 +137,14 @@ export default function AttendancePage() {
         }
         return rec;
      }).filter(rec => rec.status !== 'Unmarked' || rec.pendingStatus !== undefined)); // Clean up empty records
+  };
+  
+  const handleViewEmployeeDetails = (userId: string) => {
+    const employee = mockUsers.find(u => u.uid === userId);
+    if(employee) {
+        setSelectedEmployeeDetails(employee as Employee);
+        setIsDetailDialogOpen(true);
+    }
   };
 
   const displayedRecords = useMemo(() => {
@@ -256,10 +273,10 @@ export default function AttendancePage() {
                         <div key={`pending-${rec.id}`} className="flex items-center justify-between p-2 bg-muted rounded-md">
                              <div className="flex items-center gap-2">
                                 <Avatar className="h-8 w-8"><AvatarFallback><User size={16} /></AvatarFallback></Avatar>
-                                <div>
+                                <button className="text-left hover:underline" onClick={() => handleViewEmployeeDetails(rec.userId)}>
                                     <p className="text-sm font-medium">{rec.userName}</p>
                                     <p className="text-xs text-muted-foreground">Wants to mark as <span className="font-semibold">{rec.pendingStatus}</span></p>
-                                </div>
+                                </button>
                              </div>
                              <div className="flex gap-1">
                                 <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 hover:bg-green-100" onClick={() => handleVerification(rec.id, 'approve')}><Check size={16} /></Button>
@@ -275,10 +292,10 @@ export default function AttendancePage() {
                     {date && displayedRecords.filter(r => isSameDay(r.date, date) && r.verified).length > 0 ? (
                       displayedRecords.filter(r => isSameDay(r.date, date) && r.verified).map(rec => (
                         <div key={rec.id} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
+                            <button className="flex items-center gap-2 text-left hover:underline" onClick={() => handleViewEmployeeDetails(rec.userId)}>
                                 <Avatar className="h-8 w-8"><AvatarFallback><User size={16} /></AvatarFallback></Avatar>
                                 <span className="text-sm">{rec.userName}</span>
-                            </div>
+                            </button>
                             <Badge className={cn(statusStyles[rec.status as AttendanceStatus])}>{rec.status}</Badge>
                         </div>
                       ))
@@ -291,8 +308,38 @@ export default function AttendancePage() {
           </CardContent>
         </Card>
       </div>
+
+       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Employee Details</DialogTitle>
+          </DialogHeader>
+          {selectedEmployeeDetails && (
+             <div className="mt-4 space-y-2 text-sm">
+                <div className="flex justify-between">
+                    <span className="text-muted-foreground">Name:</span>
+                    <span className="font-medium">{selectedEmployeeDetails.name}</span>
+                </div>
+                 <div className="flex justify-between">
+                    <span className="text-muted-foreground">ID:</span>
+                    <span className="font-mono text-xs">{selectedEmployeeDetails.uid}</span>
+                </div>
+                <div className="flex justify-between">
+                    <span className="text-muted-foreground">Role:</span>
+                    <span className="font-medium">{selectedEmployeeDetails.role}</span>
+                </div>
+                 <div className="flex justify-between">
+                    <span className="text-muted-foreground">Department:</span>
+                    <span className="font-medium">{selectedEmployeeDetails.department}</span>
+                </div>
+             </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
+
+    
 
     

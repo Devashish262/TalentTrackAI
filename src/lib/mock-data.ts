@@ -1,7 +1,7 @@
 
 import type { Employee } from "@/app/dashboard/employees/columns";
 import type { Candidate } from "@/app/dashboard/recruitment/columns";
-import { startOfToday } from "date-fns";
+import { startOfToday, subDays } from "date-fns";
 
 export const mockUsers: Omit<Employee, "avatar">[] = [
     { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin', title: 'CEO', department: 'Management' },
@@ -66,27 +66,34 @@ export interface AttendanceRecord {
 const today = startOfToday();
 export const mockInitialAttendance: AttendanceRecord[] = [
   // --- Verified Records ---
-  { id: 'att1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
-  { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave', verified: true },
-  { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present', verified: true },
-  { id: 'att5', userId: '1', userName: 'Admin User', date: new Date(new Date().setDate(today.getDate() - 6)), status: 'Absent', verified: true },
-  { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att7', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
-  { id: 'att8', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Leave', verified: true },
-  { id: 'att9', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att10', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present', verified: true },
-  // Today's verified records for dashboard cards
+  // Past Days
+  { id: 'att1', userId: '4', userName: 'Dev Person', date: subDays(today, 5), status: 'Present', verified: true },
+  { id: 'att2', userId: '4', userName: 'Dev Person', date: subDays(today, 4), status: 'Present', verified: true },
+  { id: 'att3', userId: '4', userName: 'Dev Person', date: subDays(today, 3), status: 'Leave', verified: true },
+  { id: 'att4', userId: '4', userName: 'Dev Person', date: subDays(today, 2), status: 'Present', verified: true },
+  
+  { id: 'att5', userId: '1', userName: 'Admin User', date: subDays(today, 6), status: 'Absent', verified: true },
+  
+  { id: 'att6', userId: '3', userName: 'Team Manager', date: subDays(today, 5), status: 'Present', verified: true },
+  { id: 'att7', userId: '3', userName: 'Team Manager', date: subDays(today, 4), status: 'Present', verified: true },
+  { id: 'att8', userId: '3', userName: 'Team Manager', date: subDays(today, 2), status: 'Leave', verified: true },
+  
+  { id: 'att9', userId: '2', userName: 'HR Person', date: subDays(today, 5), status: 'Present', verified: true },
+  
+  // Today's verified records for dashboard cards & attendance page
   { id: 'att_today1', userId: '1', userName: 'Admin User', date: today, status: 'Present', verified: true },
-  { id: 'att_today2', userId: '2', userName: 'HR Person', date: today, status: 'Present', verified: true },
+  { id: 'att_today2', userId: '2', userName: 'HR Person', date: today, status: 'Absent', verified: true },
   { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
-  { id: 'att_today4', userId: '4', userName: 'Dev Person', date: today, status: 'Absent', verified: true },
 
+  // --- Pending Records ---
+  // Yesterday
+  { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: subDays(today, 1), status: 'Unmarked', pendingStatus: 'Present', verified: false },
+  { id: 'att_pending_2', userId: '3', userName: 'Team Manager', date: subDays(today, 1), status: 'Unmarked', pendingStatus: 'Leave', verified: false },
+  // Today
+  { id: 'att_pending_3', userId: '4', userName: 'Dev Person', date: today, status: 'Unmarked', pendingStatus: 'Present', verified: false },
 
-  // --- Pending Records for Today & Yesterday ---
-  { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Unmarked', pendingStatus: 'Present', verified: false },
-  { id: 'att_pending_2', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Unmarked', pendingStatus: 'Leave', verified: false },
 ];
+
 
 export const mockPayrollData = [
     { id: 'pay1', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-05-01 to 2024-05-31', amount: 5000, status: 'Paid' },
@@ -105,4 +112,6 @@ export const mockOpenPositions = [
 ];
 
 
-export { type Candidate };
+export { type Candidate, type Employee };
+
+    
