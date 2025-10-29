@@ -192,7 +192,7 @@ export default function AttendancePage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Employees</SelectItem>
-                      {mockUsers.filter(u => u.role === 'Employee' || u.role === 'Senior Manager').map(user => (
+                      {mockUsers.filter(u => u.role === 'Senior Manager').map(user => (
                          <SelectItem key={user.uid} value={user.uid}>{user.name}</SelectItem>
                       ))}
                     </SelectContent>
