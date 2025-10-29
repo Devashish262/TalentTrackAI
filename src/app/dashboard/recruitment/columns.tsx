@@ -1,3 +1,4 @@
+
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
@@ -23,6 +24,7 @@ export type Candidate = {
   name: string;
   score: number;
   status: "Pending" | "Interviewing" | "Offered" | "Rejected";
+  role: string;
 };
 
 // The onViewProfile function is passed to the columns

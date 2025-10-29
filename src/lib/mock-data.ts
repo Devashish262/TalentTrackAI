@@ -19,30 +19,35 @@ export const mockCandidates: Omit<Candidate, "rank">[] = [
     name: "Alice Johnson",
     score: 95,
     status: "Interviewing",
+    role: "Candidate",
   },
   {
     id: "CAND-002",
     name: "Bob Williams",
     score: 92,
     status: "Pending",
+    role: "Candidate",
   },
   {
     id: "CAND-003",
     name: "Charlie Brown",
     score: 88,
     status: "Pending",
+    role: "Candidate",
   },
   {
     id: "CAND-004",
     name: "Diana Miller",
     score: 85,
     status: "Rejected",
+    role: "Candidate",
   },
   {
     id: "CAND-005",
     name: "Ethan Davis",
     score: 81,
     status: "Pending",
+    role: "Candidate",
   },
 ];
 

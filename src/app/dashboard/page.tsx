@@ -16,7 +16,7 @@ import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
-import { mockEmployees, mockCandidates, mockInitialAttendance, mockOpenPositions, type Candidate } from "@/lib/mock-data";
+import { mockEmployees, mockCandidates, mockInitialAttendance, mockOpenPositions, mockUsers, type Candidate } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
 import {
   Dialog,
@@ -158,13 +158,15 @@ const HRDashboard = () => {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [dialogTitle, setDialogTitle] = useState("");
-    const [dialogData, setDialogData] = useState<{ id: string; name: string | undefined, detail?: string }[]>([]);
+    const [dialogData, setDialogData] = useState<{ id: string; name: string | undefined, detail: string }[]>([]);
 
-    const handleCardClick = (title: string, data: { id: string, name: string | undefined, detail?: string }[]) => {
+    const handleCardClick = (title: string, data: { id: string, name: string | undefined, detail: string }[]) => {
       setDialogTitle(title);
       setDialogData(data);
       setIsDialogOpen(true);
     };
+
+    const findUserRole = (id: string) => mockUsers.find(u => u.uid === id || (id.startsWith('CAND') && u.role === 'Candidate'))?.role || 'N/A';
 
     return (
     <>
@@ -183,7 +185,7 @@ const HRDashboard = () => {
               </p>
           </CardContent>
         </Card>
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name, detail: `${c.score}% Match` })))}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name, detail: c.role })))}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
               Active Candidates
@@ -197,7 +199,7 @@ const HRDashboard = () => {
               </p>
           </CardContent>
         </Card>
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees Present Today", employeesPresent.map(e => ({ id: e.userId, name: e.userName })))}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees Present Today", employeesPresent.map(e => ({ id: e.userId, name: e.userName, detail: findUserRole(e.userId) })))}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
               <UserCheck className="h-4 w-4 text-muted-foreground" />
@@ -209,7 +211,7 @@ const HRDashboard = () => {
               </p>
           </CardContent>
         </Card>
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees on Leave Today", employeesOnLeave.map(e => ({ id: e.userId, name: e.userName })))}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees on Leave Today", employeesOnLeave.map(e => ({ id: e.userId, name: e.userName, detail: findUserRole(e.userId) })))}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
               Employees on Leave
@@ -273,8 +275,11 @@ const HRDashboard = () => {
               <ul className="space-y-3">
                 {dialogData.map((item) => (
                   <li key={item.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
-                    <span className="font-medium">{item.name}</span>
-                    {item.detail && <span className="text-sm text-muted-foreground">{item.detail}</span>}
+                    <div>
+                        <span className="font-medium">{item.name}</span>
+                        <span className="text-xs text-muted-foreground ml-2">ID: {item.id}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">{item.detail}</span>
                   </li>
                 ))}
               </ul>
