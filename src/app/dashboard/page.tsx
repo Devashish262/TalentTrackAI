@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Card,
@@ -10,12 +11,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { BarChart, Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck } from "lucide-react";
+import { Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
+import { mockEmployees, mockCandidates, mockInitialAttendance } from "@/lib/mock-data";
+import { isSameDay, startOfToday } from "date-fns";
 
 
 const chartData = [
@@ -57,7 +60,7 @@ const ManagerAdminDashboard = () => (
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">4</div>
+            <div className="text-2xl font-bold">{mockEmployees.length}</div>
             <p className="text-xs text-muted-foreground">
               -1 since last month
             </p>
@@ -83,7 +86,7 @@ const ManagerAdminDashboard = () => (
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+1</div>
+            <div className="text-2xl font-bold">+{mockInitialAttendance.filter(a => a.pendingStatus).length}</div>
             <p className="text-xs text-muted-foreground">
               Leave requests to review
             </p>
@@ -142,63 +145,77 @@ const ManagerAdminDashboard = () => (
     </>
 );
 
-const HRDashboard = () => (
+const HRDashboard = () => {
+    const today = startOfToday();
+    const activeCandidates = mockCandidates.filter(c => c.status !== 'Rejected').length;
+    const employeesPresent = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Present').length;
+    const employeesOnLeave = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Leave').length;
+
+    return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Open Positions
-            </CardTitle>
-            <Briefcase className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">12</div>
-            <p className="text-xs text-muted-foreground">
-              +2 since last month
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Active Candidates
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">+235</div>
-            <p className="text-xs text-muted-foreground">
-              +18% from last month
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">3</div>
-            <p className="text-xs text-muted-foreground">
-              As of today
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Employees on Leave
-            </CardTitle>
-            <CalendarOff className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">1</div>
-            <p className="text-xs text-muted-foreground">
-              Approved for today
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/dashboard/recruitment">
+            <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                Open Positions
+                </CardTitle>
+                <Briefcase className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">12</div>
+                <p className="text-xs text-muted-foreground">
+                +2 since last month
+                </p>
+            </CardContent>
+            </Card>
+        </Link>
+        <Link href="/dashboard/recruitment">
+            <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                Active Candidates
+                </CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">+{activeCandidates}</div>
+                <p className="text-xs text-muted-foreground">
+                +18% from last month
+                </p>
+            </CardContent>
+            </Card>
+        </Link>
+        <Link href="/dashboard/attendance">
+            <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
+                <UserCheck className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{employeesPresent}</div>
+                <p className="text-xs text-muted-foreground">
+                As of today
+                </p>
+            </CardContent>
+            </Card>
+        </Link>
+        <Link href="/dashboard/attendance">
+            <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                Employees on Leave
+                </CardTitle>
+                <CalendarOff className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{employeesOnLeave}</div>
+                <p className="text-xs text-muted-foreground">
+                Approved for today
+                </p>
+            </CardContent>
+            </Card>
+        </Link>
       </div>
       <div className="grid gap-4 lg:grid-cols-1">
         <Card>
@@ -240,7 +257,8 @@ const HRDashboard = () => (
         </Card>
       </div>
     </>
-);
+    )
+};
 
 
 const EmployeeDashboard = () => (
@@ -335,3 +353,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    

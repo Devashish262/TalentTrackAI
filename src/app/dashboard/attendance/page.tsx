@@ -14,47 +14,9 @@ import { User, Check, X } from "lucide-react";
 import type { DayPicker, DayContentProps } from "react-day-picker";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
+import { mockUsers, mockInitialAttendance, type AttendanceRecord } from "@/lib/mock-data";
 
 type AttendanceStatus = "Present" | "Leave" | "Absent";
-
-interface AttendanceRecord {
-  id: string;
-  userId: string;
-  userName: string;
-  date: Date;
-  status: AttendanceStatus | 'Unmarked'; // The final, verified status
-  pendingStatus?: AttendanceStatus; // What the employee submitted
-  verified: boolean;
-}
-
-// --- Mock Data ---
-const mockUsers = [
-    { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin' },
-    { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter' },
-    { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager' },
-    { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee' },
-];
-
-const today = new Date();
-const mockInitialAttendance: AttendanceRecord[] = [
-  // --- Verified Records ---
-  { id: 'att1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
-  { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave', verified: true },
-  { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present', verified: true },
-  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 6)), status: 'Absent', verified: true },
-  { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att7', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
-  { id: 'att8', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Leave', verified: true },
-  { id: 'att9', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
-  { id: 'att10', userId: '2', userName: 'HR Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Present', verified: true },
-
-  // --- Pending Records for Today & Yesterday ---
-  { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: today, status: 'Unmarked', pendingStatus: 'Present', verified: false },
-  { id: 'att_pending_2', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Unmarked', pendingStatus: 'Leave', verified: false },
-];
-// --- End Mock Data ---
-
 
 const statusStyles: Record<AttendanceStatus, string> = {
   Present: "bg-green-500 text-white dark:bg-green-600 dark:text-white hover:bg-green-600 dark:hover:bg-green-700 border-transparent",
@@ -74,7 +36,7 @@ interface ToastInfo {
 export default function AttendancePage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(mockInitialAttendance);
-  const [currentUser, setCurrentUser] = useState(mockUsers[3]); // Default to Employee view
+  const [currentUser, setCurrentUser] = useState(mockUsers.find(u => u.role === "Employee")!); 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
   const [toastInfo, setToastInfo] = useState<ToastInfo | null>(null);
 
@@ -332,3 +294,5 @@ export default function AttendancePage() {
     </>
   );
 }
+
+    

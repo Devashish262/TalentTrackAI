@@ -17,18 +17,11 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { mockPayrollData, mockUsers } from "@/lib/mock-data";
 
 type UserRole = 'Management Admin' | 'Employee';
 
-const mockPayrollData = [
-    { id: 'pay1', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-05-01 to 2024-05-31', amount: 5000, status: 'Paid' },
-    { id: 'pay2', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-04-01 to 2024-04-30', amount: 4950, status: 'Paid' },
-    { id: 'pay3', employeeId: '3', employeeName: 'Team Manager', payPeriod: '2024-05-01 to 2024-05-31', amount: 7500, status: 'Paid' },
-    { id: 'pay4', employeeId: '2', employeeName: 'HR Person', payPeriod: '2024-05-01 to 2024-05-31', amount: 6000, status: 'Paid' },
-    { id: 'pay5', employeeId: '1', employeeName: 'Admin User', payPeriod: '2024-05-01 to 2024-05-31', amount: 9000, status: 'Paid' },
-];
-
-const mockCurrentEmployeeId = '4'; // Simulating logged in employee 'Dev Person'
+const mockCurrentEmployeeId = mockUsers.find(u => u.role === "Employee")!.uid; // Simulating logged in employee 'Dev Person'
 
 export default function PayrollPage() {
     const [role, setRole] = useState<UserRole | null>(null);
@@ -186,3 +179,5 @@ const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) =>
         </Card>
     );
 };
+
+    

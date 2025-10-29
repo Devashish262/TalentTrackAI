@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -23,39 +24,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { mockCandidates } from "@/lib/mock-data";
 
-const mockCandidates: Candidate[] = [
-  {
-    id: "CAND-001",
-    name: "Alice Johnson",
-    score: 95,
-    status: "Interviewing",
-  },
-  {
-    id: "CAND-002",
-    name: "Bob Williams",
-    score: 92,
-    status: "Pending",
-  },
-  {
-    id: "CAND-003",
-    name: "Charlie Brown",
-    score: 88,
-    status: "Pending",
-  },
-  {
-    id: "CAND-004",
-    name: "Diana Miller",
-    score: 85,
-    status: "Rejected",
-  },
-  {
-    id: "CAND-005",
-    name: "Ethan Davis",
-    score: 81,
-    status: "Pending",
-  },
-];
 
 function CandidateProfileDialog({
   candidate,
@@ -210,3 +180,5 @@ export function RecruitmentDataTable() {
     </>
   );
 }
+
+    
