@@ -70,7 +70,7 @@ export const mockInitialAttendance: AttendanceRecord[] = [
   { id: 'att2', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
   { id: 'att3', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 3)), status: 'Leave', verified: true },
   { id: 'att4', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Present', verified: true },
-  { id: 'att5', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 6)), status: 'Absent', verified: true },
+  { id: 'att5', userId: '1', userName: 'Admin User', date: new Date(new Date().setDate(today.getDate() - 6)), status: 'Absent', verified: true },
   { id: 'att6', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 5)), status: 'Present', verified: true },
   { id: 'att7', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 4)), status: 'Present', verified: true },
   { id: 'att8', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 2)), status: 'Leave', verified: true },
@@ -80,10 +80,11 @@ export const mockInitialAttendance: AttendanceRecord[] = [
   { id: 'att_today1', userId: '1', userName: 'Admin User', date: today, status: 'Present', verified: true },
   { id: 'att_today2', userId: '2', userName: 'HR Person', date: today, status: 'Present', verified: true },
   { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
+  { id: 'att_today4', userId: '4', userName: 'Dev Person', date: today, status: 'Absent', verified: true },
 
 
   // --- Pending Records for Today & Yesterday ---
-  { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: today, status: 'Unmarked', pendingStatus: 'Present', verified: false },
+  { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Unmarked', pendingStatus: 'Present', verified: false },
   { id: 'att_pending_2', userId: '3', userName: 'Team Manager', date: new Date(new Date().setDate(today.getDate() - 1)), status: 'Unmarked', pendingStatus: 'Leave', verified: false },
 ];
 
@@ -105,5 +106,3 @@ export const mockOpenPositions = [
 
 
 export { type Candidate };
-
-    
