@@ -16,7 +16,7 @@ import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
-import { mockEmployees, mockCandidates, mockInitialAttendance, type Candidate } from "@/lib/mock-data";
+import { mockEmployees, mockCandidates, mockInitialAttendance, mockOpenPositions, type Candidate } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
 import {
   Dialog,
@@ -158,9 +158,9 @@ const HRDashboard = () => {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [dialogTitle, setDialogTitle] = useState("");
-    const [dialogData, setDialogData] = useState<{ id: string; name: string | undefined }[]>([]);
+    const [dialogData, setDialogData] = useState<{ id: string; name: string | undefined, detail?: string }[]>([]);
 
-    const handleCardClick = (title: string, data: { id: string, name: string | undefined }[]) => {
+    const handleCardClick = (title: string, data: { id: string, name: string | undefined, detail?: string }[]) => {
       setDialogTitle(title);
       setDialogData(data);
       setIsDialogOpen(true);
@@ -169,7 +169,7 @@ const HRDashboard = () => {
     return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Open Positions", [])}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Open Positions", mockOpenPositions.map(p => ({ id: p.id, name: p.name, detail: p.department }))) }>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
               Open Positions
@@ -177,13 +177,13 @@ const HRDashboard = () => {
               <Briefcase className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-              <div className="text-2xl font-bold">12</div>
+              <div className="text-2xl font-bold">{mockOpenPositions.length}</div>
               <p className="text-xs text-muted-foreground">
               +2 since last month
               </p>
           </CardContent>
         </Card>
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name })))}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name, detail: `${c.score}% Match` })))}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
               Active Candidates
@@ -274,7 +274,7 @@ const HRDashboard = () => {
                 {dialogData.map((item) => (
                   <li key={item.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
                     <span className="font-medium">{item.name}</span>
-                    <span className="text-sm text-muted-foreground">ID: {item.id}</span>
+                    {item.detail && <span className="text-sm text-muted-foreground">{item.detail}</span>}
                   </li>
                 ))}
               </ul>

@@ -90,6 +90,15 @@ export const mockPayrollData = [
     { id: 'pay5', employeeId: '1', employeeName: 'Admin User', payPeriod: '2024-05-01 to 2024-05-31', amount: 9000, status: 'Paid' },
 ];
 
+export const mockOpenPositions = [
+    { id: 'pos1', name: 'Senior React Developer', department: 'Engineering' },
+    { id: 'pos2', name: 'UX Designer', department: 'Design' },
+    { id: 'pos3', name: 'Product Manager', department: 'Product' },
+    { id: 'pos4', name: 'Data Scientist', department: 'Data' },
+    { id: 'pos5', name: 'DevOps Engineer', department: 'Engineering' },
+];
+
+
 export { type Candidate };
 
     
