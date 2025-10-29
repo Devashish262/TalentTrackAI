@@ -1,8 +1,7 @@
 
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -17,9 +16,15 @@ import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
-import { mockEmployees, mockCandidates, mockInitialAttendance } from "@/lib/mock-data";
+import { mockEmployees, mockCandidates, mockInitialAttendance, type Candidate } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
-
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 const chartData = [
   { month: "January", sentiment: 85 },
@@ -147,75 +152,77 @@ const ManagerAdminDashboard = () => (
 
 const HRDashboard = () => {
     const today = startOfToday();
-    const activeCandidates = mockCandidates.filter(c => c.status !== 'Rejected').length;
-    const employeesPresent = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Present').length;
-    const employeesOnLeave = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Leave').length;
+    const activeCandidates = mockCandidates.filter(c => c.status !== 'Rejected');
+    const employeesPresent = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Present');
+    const employeesOnLeave = mockInitialAttendance.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Leave');
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [dialogTitle, setDialogTitle] = useState("");
+    const [dialogData, setDialogData] = useState<{ id: string; name: string | undefined }[]>([]);
+
+    const handleCardClick = (title: string, data: { id: string, name: string | undefined }[]) => {
+      setDialogTitle(title);
+      setDialogData(data);
+      setIsDialogOpen(true);
+    };
 
     return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Link href="/dashboard/recruitment">
-            <Card className="hover:bg-muted/50 transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                Open Positions
-                </CardTitle>
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">12</div>
-                <p className="text-xs text-muted-foreground">
-                +2 since last month
-                </p>
-            </CardContent>
-            </Card>
-        </Link>
-        <Link href="/dashboard/recruitment">
-            <Card className="hover:bg-muted/50 transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                Active Candidates
-                </CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">+{activeCandidates}</div>
-                <p className="text-xs text-muted-foreground">
-                +18% from last month
-                </p>
-            </CardContent>
-            </Card>
-        </Link>
-        <Link href="/dashboard/attendance">
-            <Card className="hover:bg-muted/50 transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
-                <UserCheck className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">{employeesPresent}</div>
-                <p className="text-xs text-muted-foreground">
-                As of today
-                </p>
-            </CardContent>
-            </Card>
-        </Link>
-        <Link href="/dashboard/attendance">
-            <Card className="hover:bg-muted/50 transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                Employees on Leave
-                </CardTitle>
-                <CalendarOff className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">{employeesOnLeave}</div>
-                <p className="text-xs text-muted-foreground">
-                Approved for today
-                </p>
-            </CardContent>
-            </Card>
-        </Link>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Open Positions", [])}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+              Open Positions
+              </CardTitle>
+              <Briefcase className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+              <div className="text-2xl font-bold">12</div>
+              <p className="text-xs text-muted-foreground">
+              +2 since last month
+              </p>
+          </CardContent>
+        </Card>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name })))}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+              Active Candidates
+              </CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+              <div className="text-2xl font-bold">+{activeCandidates.length}</div>
+              <p className="text-xs text-muted-foreground">
+              +18% from last month
+              </p>
+          </CardContent>
+        </Card>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees Present Today", employeesPresent.map(e => ({ id: e.userId, name: e.userName })))}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Employees Present</CardTitle>
+              <UserCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+              <div className="text-2xl font-bold">{employeesPresent.length}</div>
+              <p className="text-xs text-muted-foreground">
+              As of today
+              </p>
+          </CardContent>
+        </Card>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Employees on Leave Today", employeesOnLeave.map(e => ({ id: e.userId, name: e.userName })))}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+              Employees on Leave
+              </CardTitle>
+              <CalendarOff className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+              <div className="text-2xl font-bold">{employeesOnLeave.length}</div>
+              <p className="text-xs text-muted-foreground">
+              Approved for today
+              </p>
+          </CardContent>
+        </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-1">
         <Card>
@@ -256,6 +263,27 @@ const HRDashboard = () => {
             </CardContent>
         </Card>
       </div>
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{dialogTitle}</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4 max-h-80 overflow-y-auto">
+            {dialogData.length > 0 ? (
+              <ul className="space-y-3">
+                {dialogData.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
+                    <span className="font-medium">{item.name}</span>
+                    <span className="text-sm text-muted-foreground">ID: {item.id}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-center">No data to display for this category.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
     )
 };

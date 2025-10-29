@@ -90,4 +90,6 @@ export const mockPayrollData = [
     { id: 'pay5', employeeId: '1', employeeName: 'Admin User', payPeriod: '2024-05-01 to 2024-05-31', amount: 9000, status: 'Paid' },
 ];
 
+export { type Candidate };
+
     
