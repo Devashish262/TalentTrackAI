@@ -62,6 +62,48 @@
         }
       },
       "required": ["userId", "date", "status"]
+    },
+    "PerformanceRecord": {
+      "title": "Performance Record",
+      "description": "Represents an employee's performance metrics for a specific review period.",
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string",
+          "description": "The UID of the employee."
+        },
+        "taskCompletionRate": {
+          "type": "number",
+          "description": "The percentage of tasks completed on time."
+        },
+        "feedbackScore": {
+          "type": "number",
+          "description": "Average feedback score from peers and managers (out of 5)."
+        },
+        "deadlinesMissed": {
+          "type": "number",
+          "description": "The number of deadlines missed in the period."
+        },
+        "attendanceRate": {
+          "type": "number",
+          "description": "The employee's attendance rate as a percentage."
+        },
+        "managerNotes": {
+          "type": "string",
+          "description": "Qualitative feedback and notes from the manager."
+        },
+        "projectOutcomes": {
+          "type": "string",
+          "description": "A summary of outcomes from projects the employee was involved in."
+        }
+      },
+      "required": [
+        "employeeId",
+        "taskCompletionRate",
+        "feedbackScore",
+        "deadlinesMissed",
+        "attendanceRate"
+      ]
     }
   },
   "auth": {
@@ -81,6 +123,12 @@
         "$ref": "#/entities/Attendance"
       },
       "description": "Stores daily attendance records for all users."
+    },
+    "/performance/{performanceId}": {
+      "schema": {
+        "$ref": "#/entities/PerformanceRecord"
+      },
+      "description": "Stores performance records for employees."
     }
   }
 }

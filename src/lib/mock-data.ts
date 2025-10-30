@@ -72,7 +72,7 @@ export const mockInitialAttendance: AttendanceRecord[] = [
   { id: 'att3', userId: '4', userName: 'Dev Person', date: subDays(today, 3), status: 'Leave', verified: true },
   { id: 'att4', userId: '4', userName: 'Dev Person', date: subDays(today, 2), status: 'Present', verified: true },
   
-  { id: 'att5', userId: '1', userName: 'Admin User', date: subDays(today, 6), status: 'Absent', verified: true },
+  { id: 'att5', userId: '1', userName: 'Admin User', date: subDays(today, 6), status: 'Present', verified: true },
   
   { id: 'att6', userId: '3', userName: 'Team Manager', date: subDays(today, 5), status: 'Present', verified: true },
   { id: 'att7', userId: '3', userName: 'Team Manager', date: subDays(today, 4), status: 'Present', verified: true },
@@ -80,7 +80,7 @@ export const mockInitialAttendance: AttendanceRecord[] = [
   
   { id: 'att9', userId: '2', userName: 'HR Person', date: subDays(today, 5), status: 'Present', verified: true },
   
-  // Today's verified records for dashboard cards & attendance page
+  // Today's verified records
   { id: 'att_today1', userId: '1', userName: 'Admin User', date: today, status: 'Present', verified: true },
   { id: 'att_today2', userId: '2', userName: 'HR Person', date: today, status: 'Absent', verified: true },
   { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
@@ -88,10 +88,8 @@ export const mockInitialAttendance: AttendanceRecord[] = [
   // --- Pending Records ---
   // Yesterday
   { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: subDays(today, 1), status: 'Unmarked', pendingStatus: 'Present', verified: false },
-  { id: 'att_pending_2', userId: '3', userName: 'Team Manager', date: subDays(today, 1), status: 'Unmarked', pendingStatus: 'Leave', verified: false },
   // Today
-  { id: 'att_pending_3', userId: '4', userName: 'Dev Person', date: today, status: 'Unmarked', pendingStatus: 'Present', verified: false },
-
+  { id: 'att_pending_2', userId: '1', userName: 'Admin User', date: today, status: 'Unmarked', pendingStatus: 'Leave', verified: false },
 ];
 
 
@@ -111,7 +109,59 @@ export const mockOpenPositions = [
     { id: 'pos5', name: 'DevOps Engineer', department: 'Engineering' },
 ];
 
+export interface PerformanceRecord {
+  id: string;
+  employeeId: string;
+  taskCompletionRate: number;
+  feedbackScore: number;
+  deadlinesMissed: number;
+  attendanceRate: number;
+  managerNotes: string;
+  projectOutcomes: string;
+}
+
+export const mockPerformanceRecords: PerformanceRecord[] = [
+  {
+    id: 'perf1',
+    employeeId: '1',
+    taskCompletionRate: 98,
+    feedbackScore: 4.8,
+    deadlinesMissed: 0,
+    attendanceRate: 99,
+    managerNotes: "Leads by example, consistently exceeds expectations. Strategic vision has been instrumental in recent successes.",
+    projectOutcomes: "Successfully led the Q2 strategic initiative, resulting in a 15% increase in operational efficiency."
+  },
+  {
+    id: 'perf2',
+    employeeId: '2',
+    taskCompletionRate: 95,
+    feedbackScore: 4.5,
+    deadlinesMissed: 1,
+    attendanceRate: 97,
+    managerNotes: "Excellent recruiter with a strong eye for talent. Has improved time-to-hire by 20%. Could be more proactive in reporting.",
+    projectOutcomes: "Filled all critical Q2 roles ahead of schedule. Implemented a new applicant tracking system."
+  },
+  {
+    id: 'perf3',
+    employeeId: '3',
+    taskCompletionRate: 92,
+    feedbackScore: 4.2,
+    deadlinesMissed: 2,
+    attendanceRate: 98,
+    managerNotes: "Strong technical leader and mentor for the team. Project delivery is consistent. Needs to improve delegation and trust in junior members.",
+    projectOutcomes: "Delivered Project 'Phoenix' on time. Team cohesion has visibly improved under their leadership."
+  },
+  {
+    id: 'perf4',
+    employeeId: '4',
+    taskCompletionRate: 88,
+    feedbackScore: 3.9,
+    deadlinesMissed: 3,
+    attendanceRate: 95,
+    managerNotes: "Solid technical skills and a great team player. Struggles with time management on complex tasks, leading to some deadline slippage. Eager to learn and grow.",
+    projectOutcomes: "Key contributor to the frontend overhaul of the main application. Consistently produces high-quality code."
+  }
+];
+
 
 export { type Candidate, type Employee };
-
-    

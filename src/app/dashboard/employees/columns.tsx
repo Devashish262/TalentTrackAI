@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, ArrowUpDown, User } from "lucide-react";
+import { MoreHorizontal, ArrowUpDown, User, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,6 +40,9 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { mockPerformanceRecords, type PerformanceRecord } from "@/lib/mock-data";
+import { generateAIPerformanceEvaluation, type AIPerformanceEvaluation } from "@/ai/flows/ai-performance-analyst";
+import { Loader2 } from "lucide-react";
 
 export type Employee = {
   uid: string;
@@ -50,10 +54,143 @@ export type Employee = {
   avatar?: string;
 };
 
+const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange }: { employee: Employee, performanceRecord: PerformanceRecord | undefined, isOpen: boolean, onOpenChange: (open: boolean) => void }) => {
+    const [aiEvaluation, setAIEvaluation] = useState<AIPerformanceEvaluation | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+
+    const handleGenerateEvaluation = async () => {
+        if (!performanceRecord || !employee.name) return;
+
+        setIsLoading(true);
+        setAIEvaluation(null);
+        try {
+            const result = await generateAIPerformanceEvaluation({
+                employeeName: employee.name,
+                employeeRole: employee.role,
+                taskCompletionRate: performanceRecord.taskCompletionRate,
+                feedbackScore: performanceRecord.feedbackScore,
+                deadlinesMissed: performanceRecord.deadlinesMissed,
+                attendanceRate: performanceRecord.attendanceRate,
+                managerNotes: performanceRecord.managerNotes,
+                projectOutcomes: performanceRecord.projectOutcomes,
+            });
+            setAIEvaluation(result);
+        } catch (error) {
+            console.error("Error generating AI evaluation:", error);
+            toast({
+                variant: "destructive",
+                title: "AI Evaluation Failed",
+                description: "Could not generate the performance evaluation. Please try again later.",
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    // Reset state when dialog is closed
+    const handleOpenChange = (open: boolean) => {
+        if(!open) {
+            setAIEvaluation(null);
+            setIsLoading(false);
+        }
+        onOpenChange(open);
+    }
+
+    return (
+        <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+            <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>AI Performance Evaluation for {employee.name}</DialogTitle>
+                    <DialogDescription>
+                        Review performance data and generate an AI-powered evaluation report.
+                    </DialogDescription>
+                </DialogHeader>
+                {!performanceRecord ? (
+                    <div className="py-8 text-center text-muted-foreground">No performance data found for this employee.</div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                        {/* Left side: Performance Data */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-lg">Performance Data</h4>
+                            <div className="text-sm space-y-2">
+                                <div className="flex justify-between"><span className="text-muted-foreground">Task Completion:</span><span className="font-bold">{performanceRecord.taskCompletionRate}%</span></div>
+                                <div className="flex justify-between"><span className="text-muted-foreground">Feedback Score:</span><span className="font-bold">{performanceRecord.feedbackScore}/5</span></div>
+                                <div className="flex justify-between"><span className="text-muted-foreground">Deadlines Missed:</span><span className="font-bold">{performanceRecord.deadlinesMissed}</span></div>
+                                <div className="flex justify-between"><span className="text-muted-foreground">Attendance Rate:</span><span className="font-bold">{performanceRecord.attendanceRate}%</span></div>
+                            </div>
+                            <div>
+                                <h5 className="font-semibold">Manager Notes</h5>
+                                <p className="text-sm text-muted-foreground mt-1">{performanceRecord.managerNotes}</p>
+                            </div>
+                             <div>
+                                <h5 className="font-semibold">Project Outcomes</h5>
+                                <p className="text-sm text-muted-foreground mt-1">{performanceRecord.projectOutcomes}</p>
+                            </div>
+                        </div>
+
+                        {/* Right side: AI Evaluation */}
+                        <div className="space-y-4">
+                            <div className="flex justify-between items-center">
+                                <h4 className="font-semibold text-lg">AI-Generated Report</h4>
+                                <Button size="sm" onClick={handleGenerateEvaluation} disabled={isLoading}>
+                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
+                                    Generate
+                                </Button>
+                            </div>
+
+                            {isLoading && (
+                                <div className="flex items-center justify-center h-48 bg-muted rounded-md">
+                                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                                </div>
+                            )}
+
+                            {aiEvaluation && (
+                                <div className="space-y-4 text-sm prose prose-sm max-w-none">
+                                    <div>
+                                        <h5 className="font-semibold">Performance Summary</h5>
+                                        <p className="text-muted-foreground">{aiEvaluation.summary}</p>
+                                    </div>
+                                    <div>
+                                        <h5 className="font-semibold">Key Strengths</h5>
+                                        <ul className="list-disc pl-5 text-muted-foreground">
+                                            {aiEvaluation.strengths.map(s => <li key={s}>{s}</li>)}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h5 className="font-semibold">Areas for Improvement</h5>
+                                         <ul className="list-disc pl-5 text-muted-foreground">
+                                            {aiEvaluation.improvements.map(i => <li key={i}>{i}</li>)}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h5 className="font-semibold">Training Recommendations</h5>
+                                         <ul className="list-disc pl-5 text-muted-foreground">
+                                            {aiEvaluation.recommendations.map(r => <li key={r}>{r}</li>)}
+                                        </ul>
+                                    </div>
+                                    <div className="flex justify-between items-center border-t pt-4">
+                                        <h5 className="font-semibold">Overall Rating</h5>
+                                        <span className="font-bold text-lg">{aiEvaluation.rating} / 5</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+};
+
 const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
+  const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+  
+  const performanceRecord = mockPerformanceRecords.find(p => p.employeeId === employee.uid);
+
 
   const handleDeactivate = () => {
     let originalEmployees: Employee[] = [];
@@ -123,6 +260,9 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => setIsEditDialogOpen(true)}>
             Edit Profile
+          </DropdownMenuItem>
+           <DropdownMenuItem onSelect={() => setIsEvaluationDialogOpen(true)}>
+            Generate AI Evaluation
           </DropdownMenuItem>
            <DropdownMenuItem onSelect={() => setIsScheduleDialogOpen(true)}>
             Schedule Meeting
@@ -227,6 +367,13 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <AIEvaluationDialog 
+        employee={employee}
+        performanceRecord={performanceRecord}
+        isOpen={isEvaluationDialogOpen}
+        onOpenChange={setIsEvaluationDialogOpen}
+      />
     </>
   );
 };
