@@ -16,10 +16,11 @@ export function Logo({ className }: { className?: string }) {
           strokeLinejoin="round"
           className="w-full h-full"
         >
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M12 11.5a4.5 4.5 0 0 1 0 9" />
-          <path d="M20.5 11.5a4.5 4.5 0 0 0 0 9" />
+          <path d="M12 2a5 5 0 0 1 5 5c0 1.5-.6 2.8-1.6 3.7" />
+          <path d="M12 2a5 5 0 0 0-5 5c0 1.5.6 2.8 1.6 3.7" />
+          <path d="M12 10.7V22" />
+          <path d="M7 15h10" />
+          <path d="M7 19h10" />
         </svg>
       </div>
       <h1 className="text-lg font-bold font-headline tracking-tight">
