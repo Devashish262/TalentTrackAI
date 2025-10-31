@@ -12,11 +12,10 @@ export default function AboutPage() {
         <div className="flex flex-col min-h-screen bg-background/95">
             <LandingPageHeader />
             <main className="flex-1">
-                <PageHeader 
-                    title="About TalentTrack AI"
-                    description="We are a team of innovators passionate about revolutionizing the HR industry through intelligent technology."
-                    className="container text-center"
-                />
+                <div className="container pt-20 pb-12 text-center">
+                    <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl">About TalentTrack AI</h1>
+                    <p className="max-w-[700px] mx-auto mt-4 text-muted-foreground md:text-xl">We are a team of innovators passionate about revolutionizing the HR industry through intelligent technology.</p>
+                </div>
 
                 <section className="w-full pb-20 md:pb-32">
                     <div className="container px-4 md:px-6">
