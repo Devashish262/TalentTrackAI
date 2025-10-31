@@ -56,24 +56,38 @@ export default function DashboardLayout({
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();
   const [role, setRole] = useState<UserRole | null>(null);
+  const [mockUserId, setMockUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const mockUserItem = sessionStorage.getItem('mockUser');
+    if (mockUserItem) {
+        setMockUserId(JSON.parse(mockUserItem)?.uid);
+    }
+  }, []);
 
   const userDocRef = useMemoFirebase(() => {
-     // If using mock auth, get UID from session storage
-    if (typeof window !== 'undefined' && sessionStorage.getItem('mockUser')) {
-        const mockUser = JSON.parse(sessionStorage.getItem('mockUser')!);
-        if (firestore && mockUser?.uid) {
-            return doc(firestore, 'users', mockUser.uid);
-        }
+    // We must wait for auth to be ready, and for us to have a mockUserId if we are in that flow.
+    if (isUserLoading || !firestore) return null;
+    
+    // If we have a mock user ID, use it. This happens *after* anonymous sign-in has completed.
+    if (mockUserId) {
+      return doc(firestore, 'users', mockUserId);
     }
-    if (!firestore || !authUser) return null;
-    return doc(firestore, 'users', authUser.uid);
-  }, [firestore, authUser]);
+    
+    // Otherwise, use the real authenticated user, but only if they exist.
+    if (authUser) {
+      return doc(firestore, 'users', authUser.uid);
+    }
+
+    return null; // Return null if no user is available yet
+  }, [firestore, authUser, isUserLoading, mockUserId]);
 
   const { data: userData, isLoading: isUserDataLoading } = useDoc<Employee>(userDocRef);
   
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
   
   useEffect(() => {
+    // Redirect to login if auth is checked and no user is found (and no mock session exists)
     const mockUser = sessionStorage.getItem('mockUser');
     if (!isUserLoading && !authUser && !mockUser) {
       router.push('/login');

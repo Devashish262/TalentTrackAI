@@ -79,19 +79,17 @@ service cloud.firestore {
     /**
      * @description Rules for user profiles.
      * @path /users/{userId}
-     * @allow (create) Signed-in user creates their own profile.
-     * @allow (get) Signed-in user reads their own profile, admin reads any profile.
-     * @allow (update) Signed-in user updates their own profile.
-     * @deny (list) Listing users is not allowed.
-     * @deny (create) User attempts to create a profile with a mismatched user ID.
-     * @deny (update) User attempts to change the user ID of their profile.
-     * @principle Enforces document ownership for writes, restricts listing to prevent enumeration.
+     * @allow (get) Signed-in users can read profiles.
+     * @allow (list) Signed-in users can list profiles.
+     * @allow (create) Owner can create their own profile.
+     * @allow (update) Owner can update their own profile.
+     * @principle Allows reads for any authenticated user to facilitate UI lookups, while restricting writes to the owner.
      */
     match /users/{userId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
@@ -142,7 +140,7 @@ service cloud.firestore {
      */
     match /candidates/{candidateId} {
       allow get: if isAdmin() || isHRRecruiter();
-      allow list: if isAdmin();
+      allow list: if isAdmin() || isHRRecruiter();
       allow create: if isHRRecruiter();
       allow update: if isAdmin();
       allow delete: if isAdmin();
