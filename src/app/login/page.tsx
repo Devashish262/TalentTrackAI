@@ -68,27 +68,45 @@ export default function LoginPage() {
       
       router.push('/dashboard');
     } else {
-      setError('Invalid credentials. Please use one of the test accounts.');
+      setError('Invalid credentials. Please try again.');
     }
 
     setIsLoading(false);
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <div className="w-full max-w-md">
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mb-4 flex justify-center">
-              <Logo />
-            </div>
-            <CardTitle className="text-2xl font-headline">Login</CardTitle>
-            <CardDescription>
-              Use the provided credentials to log in as a specific role.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
+    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2">
+      <div className="hidden bg-muted lg:flex lg:flex-col items-center justify-center p-8 text-center">
+         <div className="w-full max-w-md">
+            <Logo />
+            <h2 className="mt-6 text-3xl font-bold font-headline">
+                Unlock Human Potential with AI
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              Sign in to access your dashboard for recruitment, performance management, and more.
+            </p>
+         </div>
+         <div className="mt-12 w-full max-w-sm text-left text-sm">
+             <h3 className="font-semibold mb-2">Test Accounts:</h3>
+             <ul className="space-y-1 text-muted-foreground">
+                 <li><span className="font-bold text-foreground">Admin:</span> admin@example.com</li>
+                 <li><span className="font-bold text-foreground">HR:</span> recruiter@example.com</li>
+                 <li><span className="font-bold text-foreground">Manager:</span> manager@example.com</li>
+                 <li><span className="font-bold text-foreground">Employee:</span> employee@example.com</li>
+                 <li><span className="font-bold text-foreground">Candidate:</span> candidate@example.com</li>
+             </ul>
+             <p className="mt-2 text-xs">Default password is 'password'</p>
+         </div>
+      </div>
+      <div className="flex items-center justify-center py-12">
+        <div className="mx-auto grid w-[350px] gap-6">
+          <div className="grid gap-2 text-center">
+            <h1 className="text-3xl font-bold font-headline">Login</h1>
+            <p className="text-balance text-muted-foreground">
+              Enter your email below to login to your account
+            </p>
+          </div>
+          <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 {error && (
                   <Alert variant="destructive">
@@ -121,7 +139,6 @@ export default function LoginPage() {
                       <FormControl>
                         <Input type="password" {...field} />
                       </FormControl>
-                       <FormDescription>The default password is 'password'.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -134,8 +151,7 @@ export default function LoginPage() {
                 </Button>
               </form>
             </Form>
-          </CardContent>
-        </Card>
+        </div>
       </div>
     </div>
   );
