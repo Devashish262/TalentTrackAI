@@ -3,7 +3,8 @@
 
 import React from 'react';
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/logo";
+import { LandingPageHeader } from "@/components/landing-page-header";
+import { LandingPageFooter } from "@/components/landing-page-footer";
 import Image from "next/image";
 import Link from "next/link";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -16,7 +17,6 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import { ThemeToggle } from '@/components/theme-toggle';
 
 const roles = [
     {
@@ -62,15 +62,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background/95">
-      <header className="sticky top-0 z-50 p-4 md:px-6 flex justify-between items-center bg-background/80 backdrop-blur-sm border-b">
-        <Logo />
-        <nav className="flex gap-2 items-center">
-            <ThemeToggle />
-            <Button asChild>
-                <Link href="/login">Login</Link>
-            </Button>
-        </nav>
-      </header>
+      <LandingPageHeader />
       <main className="flex-1">
         <section className="w-full py-20 md:py-32 lg:py-40">
           <div className="container px-4 md:px-6">
@@ -156,7 +148,7 @@ export default function Home() {
                                                 </div>
                                                 <CardTitle className="font-headline text-xl text-white">{role.title}</CardTitle>
                                             </div>
-                                             <CardDescription className="text-gray-300 pt-2 min-h-[60px]">{role.description}</CardDescription>
+                                             <CardDescription className="text-gray-300 dark:text-gray-300 pt-2 min-h-[60px]">{role.description}</CardDescription>
                                         </CardHeader>
                                     </Card>
                                     </div>
@@ -171,9 +163,7 @@ export default function Home() {
             </div>
         </section>
       </main>
-      <footer className="flex items-center justify-center p-6 text-xs text-muted-foreground border-t">
-        © {new Date().getFullYear()} TalentTrack AI. All rights reserved.
-      </footer>
+      <LandingPageFooter />
     </div>
   );
 }
