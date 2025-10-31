@@ -22,7 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import type { Candidate, Employee } from "@/lib/types";
+import type { Candidate } from "@/lib/types";
 import type { CandidateStatus } from "./page";
 
 const statusVariants: Record<CandidateStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -34,7 +34,7 @@ const statusVariants: Record<CandidateStatus, "default" | "secondary" | "destruc
 };
 
 
-const ActionsCell = ({ row, onUpdateStatus }: { row: any; onUpdateStatus: (ids: string[], status: CandidateStatus) => void; }) => {
+const ActionsCell = ({ row, onUpdateStatus, onViewProfile }: { row: any; onUpdateStatus: (ids: string[], status: CandidateStatus) => void; onViewProfile: (candidate: Candidate) => void; }) => {
   const candidate = row.original as Candidate;
 
   const handleStatusChange = (newStatus: CandidateStatus) => {
@@ -51,7 +51,7 @@ const ActionsCell = ({ row, onUpdateStatus }: { row: any; onUpdateStatus: (ids: 
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-        <DropdownMenuItem>View Profile</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onViewProfile(candidate)}>View Profile</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuSub>
             <DropdownMenuSubTrigger>Change Status</DropdownMenuSubTrigger>
@@ -68,7 +68,7 @@ const ActionsCell = ({ row, onUpdateStatus }: { row: any; onUpdateStatus: (ids: 
 };
 
 
-export const getColumns = ({ onUpdateStatus }: { onUpdateStatus: (ids: string[], status: CandidateStatus) => void }): ColumnDef<Candidate>[] => [
+export const getColumns = ({ onUpdateStatus, onViewProfile }: { onUpdateStatus: (ids: string[], status: CandidateStatus) => void; onViewProfile: (candidate: Candidate) => void; }): ColumnDef<Candidate>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -135,8 +135,8 @@ export const getColumns = ({ onUpdateStatus }: { onUpdateStatus: (ids: string[],
   {
     id: "actions",
     cell: ({ row, table }) => {
-        const { onUpdateStatus } = (table.options.meta as any);
-        return <ActionsCell row={row} onUpdateStatus={onUpdateStatus} />;
+        const { onUpdateStatus, onViewProfile } = (table.options.meta as any);
+        return <ActionsCell row={row} onUpdateStatus={onUpdateStatus} onViewProfile={onViewProfile} />;
     },
   },
 ];
@@ -147,6 +147,7 @@ interface DataTableProps {
   sorting: SortingState;
   setSorting: React.Dispatch<React.SetStateAction<SortingState>>;
   onUpdateStatus: (ids: string[], status: CandidateStatus) => void;
+  onViewProfile: (candidate: Candidate) => void;
 }
 
 export function DataTable({
@@ -155,6 +156,7 @@ export function DataTable({
   sorting,
   setSorting,
   onUpdateStatus,
+  onViewProfile,
 }: DataTableProps) {
   const [rowSelection, setRowSelection] = useState({});
 
@@ -171,7 +173,8 @@ export function DataTable({
       rowSelection,
     },
     meta: {
-        onUpdateStatus
+        onUpdateStatus,
+        onViewProfile
     }
   });
 
