@@ -30,6 +30,8 @@ import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { mockUsers } from '@/lib/mock-data'; // Using mock data for login
+import { useAuth } from '@/firebase';
+import { signInAnonymously } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -41,6 +43,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -62,6 +65,11 @@ export default function LoginPage() {
       
       // Simple password check for the mock scenario
       if (foundUser && values.password === 'password') {
+        // Perform anonymous sign-in to get permissions
+        if(auth) {
+          await signInAnonymously(auth);
+        }
+
         // Store mock user info in session storage to simulate a logged-in state
         sessionStorage.setItem('mockUser', JSON.stringify(foundUser));
         

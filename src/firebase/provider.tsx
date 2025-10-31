@@ -18,7 +18,7 @@ interface FirebaseProviderProps {
 
 // Internal state for user authentication
 interface UserAuthState {
-  user: User | Employee | null;
+  user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -30,7 +30,7 @@ export interface FirebaseContextState {
   firestore: Firestore | null;
   auth: Auth | null; // The Auth service instance
   // User authentication state
-  user: User | Employee | null;
+  user: User | null;
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
 }
@@ -40,14 +40,14 @@ export interface FirebaseServicesAndUser {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
-  user: User | Employee | null;
+  user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
 // Return type for useUser() - specific to user auth state
 export interface UserHookResult { // Renamed from UserAuthHookResult for consistency if desired, or keep as UserAuthHookResult
-  user: User | Employee | null;
+  user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -76,19 +76,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
       return;
     }
-    
-    // Check for mock user in session storage first
-    const mockUserJson = sessionStorage.getItem('mockUser');
-    if (mockUserJson) {
-      try {
-        const mockUser = JSON.parse(mockUserJson);
-        setUserAuthState({ user: mockUser, isUserLoading: false, userError: null });
-        return; // Exit if mock user is found
-      } catch (error) {
-        console.error("Failed to parse mock user from session storage", error);
-      }
-    }
-
 
     setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
 
