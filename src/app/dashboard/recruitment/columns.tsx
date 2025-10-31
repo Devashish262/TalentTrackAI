@@ -16,19 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useReactTable, getCoreRowModel, flexRender } from "@tanstack/react-table";
+import type { Candidate } from "@/lib/types";
 
 // This type is used to define the shape of our data.
-export type Candidate = {
-  id: string;
+export type RankedCandidate = Candidate & {
   rank: number;
-  name: string;
   score: number;
-  status: "Pending" | "Interviewing" | "Offered" | "Rejected";
-  role: string;
 };
 
 // The onViewProfile function is passed to the columns
-export const getColumns = (onViewProfile: (candidate: Candidate) => void): ColumnDef<Candidate>[] => [
+export const getColumns = (onViewProfile: (candidate: RankedCandidate) => void): ColumnDef<RankedCandidate>[] => [
   {
     accessorKey: "rank",
     header: "Rank",
@@ -110,8 +107,8 @@ export const getColumns = (onViewProfile: (candidate: Candidate) => void): Colum
 ];
 
 interface DataTableProps {
-  columns: ColumnDef<Candidate>[];
-  data: Candidate[];
+  columns: ColumnDef<RankedCandidate>[];
+  data: RankedCandidate[];
 }
 
 export function DataTable({

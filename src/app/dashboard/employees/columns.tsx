@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, ArrowUpDown, User, Bot } from "lucide-react";
+import { MoreHorizontal, ArrowUpDown, User, Bot, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useReactTable, getCoreRowModel, flexRender } from "@tanstack/react-table";
+import { useReactTable, getCoreRowModel, flexRender, getSortedRowModel, type SortingState } from "@tanstack/react-table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -34,35 +34,33 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { mockPerformanceRecords, type PerformanceRecord } from "@/lib/mock-data";
+import { useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { doc, collection } from 'firebase/firestore';
 import { generateAIPerformanceEvaluation, type AIPerformanceEvaluation } from "@/ai/flows/ai-performance-analyst";
-import { Loader2 } from "lucide-react";
+import type { Employee, PerformanceRecord } from "@/lib/types";
 
-export type Employee = {
-  uid: string;
-  name?: string; // name is optional in UserProfile
-  email: string;
-  role: string;
-  title?: string;
-  department?: string;
-  avatar?: string;
-};
+const AIEvaluationDialog = ({ employee, isOpen, onOpenChange }: { employee: Employee, isOpen: boolean, onOpenChange: (open: boolean) => void }) => {
+    const firestore = useFirestore();
+    const performanceRecordRef = useMemoFirebase(() => {
+        if (!firestore || !employee.uid) return null;
+        return doc(firestore, 'performance', employee.uid);
+    }, [firestore, employee.uid]);
 
-const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange }: { employee: Employee, performanceRecord: PerformanceRecord | undefined, isOpen: boolean, onOpenChange: (open: boolean) => void }) => {
+    const { data: performanceRecord, isLoading: isLoadingRecord } = useDoc<PerformanceRecord>(performanceRecordRef);
+
     const [aiEvaluation, setAIEvaluation] = useState<AIPerformanceEvaluation | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
     const { toast } = useToast();
 
     const handleGenerateEvaluation = async () => {
         if (!performanceRecord || !employee.name) return;
 
-        setIsLoading(true);
+        setIsGenerating(true);
         setAIEvaluation(null);
         try {
             const result = await generateAIPerformanceEvaluation({
@@ -84,7 +82,7 @@ const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange 
                 description: "Could not generate the performance evaluation. Please try again later.",
             });
         } finally {
-            setIsLoading(false);
+            setIsGenerating(false);
         }
     };
     
@@ -92,7 +90,7 @@ const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange 
     const handleOpenChange = (open: boolean) => {
         if(!open) {
             setAIEvaluation(null);
-            setIsLoading(false);
+            setIsGenerating(false);
         }
         onOpenChange(open);
     }
@@ -106,7 +104,9 @@ const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange 
                         Review performance data and generate an AI-powered evaluation report.
                     </DialogDescription>
                 </DialogHeader>
-                {!performanceRecord ? (
+                {isLoadingRecord ? (
+                    <div className="flex items-center justify-center h-48"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+                ) : !performanceRecord ? (
                     <div className="py-8 text-center text-muted-foreground">No performance data found for this employee.</div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
@@ -133,13 +133,13 @@ const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange 
                         <div className="space-y-4">
                             <div className="flex justify-between items-center">
                                 <h4 className="font-semibold text-lg">AI-Generated Report</h4>
-                                <Button size="sm" onClick={handleGenerateEvaluation} disabled={isLoading}>
-                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
+                                <Button size="sm" onClick={handleGenerateEvaluation} disabled={isGenerating}>
+                                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}
                                     Generate
                                 </Button>
                             </div>
 
-                            {isLoading && (
+                            {isGenerating && (
                                 <div className="flex items-center justify-center h-48 bg-muted rounded-md">
                                     <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                                 </div>
@@ -183,39 +183,27 @@ const AIEvaluationDialog = ({ employee, performanceRecord, isOpen, onOpenChange 
     );
 };
 
-const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEmployees: React.Dispatch<React.SetStateAction<Employee[]>> }) => {
+const EmployeeActions = ({ employee }: { employee: Employee }) => {
   const { toast } = useToast();
+  const firestore = useFirestore();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
-  
-  const performanceRecord = mockPerformanceRecords.find(p => p.employeeId === employee.uid);
-
 
   const handleDeactivate = () => {
-    let originalEmployees: Employee[] = [];
-    
-    // Temporarily remove the employee and show a toast with an undo action
-    setEmployees(prev => {
-      originalEmployees = prev;
-      return prev.filter(e => e.uid !== employee.uid)
-    });
+    if (!firestore) return;
+    const docRef = doc(firestore, 'users', employee.uid);
+    deleteDocumentNonBlocking(docRef);
 
     toast({
       title: "Employee Deactivated",
       description: `${employee.name || employee.email} has been deactivated.`,
-      action: (
-        <ToastAction altText="Undo" onClick={() => {
-          setEmployees(originalEmployees)
-        }}>
-          Undo
-        </ToastAction>
-      ),
     });
   };
   
   const handleSaveChanges = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!firestore) return;
     
     const formData = new FormData(event.currentTarget);
     const updatedData = {
@@ -224,8 +212,9 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
       department: formData.get("department") as string,
       email: formData.get("email") as string,
     };
-
-    setEmployees(prev => prev.map(e => e.uid === employee.uid ? { ...e, ...updatedData } : e));
+    
+    const docRef = doc(firestore, 'users', employee.uid);
+    updateDocumentNonBlocking(docRef, updatedData);
     
     toast({
       title: "Changes Saved",
@@ -281,7 +270,7 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate {employee.name}'s account. This action cannot be easily undone from the UI.
+                  This will deactivate {employee.name}'s account.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -370,7 +359,6 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
       
       <AIEvaluationDialog 
         employee={employee}
-        performanceRecord={performanceRecord}
         isOpen={isEvaluationDialogOpen}
         onOpenChange={setIsEvaluationDialogOpen}
       />
@@ -379,7 +367,7 @@ const EmployeeActions = ({ employee, setEmployees }: { employee: Employee, setEm
 };
 
 
-export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Employee[]>>): ColumnDef<Employee>[] => [
+export const getColumns = (): ColumnDef<Employee>[] => [
   {
     accessorKey: "name",
     header: ({ column }) => {
@@ -430,7 +418,7 @@ export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Emp
     cell: ({ row }) => {
       return (
         <div className="text-right">
-          <EmployeeActions employee={row.original} setEmployees={setEmployees} />
+          <EmployeeActions employee={row.original} />
         </div>
       );
     },
@@ -440,16 +428,25 @@ export const getColumns = (setEmployees: React.Dispatch<React.SetStateAction<Emp
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  sorting: SortingState;
+  setSorting: React.Dispatch<React.SetStateAction<SortingState>>;
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
+  sorting,
+  setSorting,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    onSortingChange: setSorting,
+    getSortedRowModel: getSortedRowModel(),
+    state: {
+      sorting,
+    },
   });
 
   return (

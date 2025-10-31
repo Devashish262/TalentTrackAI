@@ -1,14 +1,16 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { PerformanceReviewForm } from "./performance-form";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star } from "lucide-react";
+import { Star, Loader2 } from "lucide-react";
+import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, doc } from 'firebase/firestore';
+import type { Employee } from "@/lib/types";
 
-type UserRole = 'Senior Manager' | 'Employee' | 'Management Admin';
 
 const mockPastReviews = [
     {
@@ -76,15 +78,16 @@ const ManagerPerformanceView = () => (
 
 
 export default function PerformancePage() {
-    const [role, setRole] = useState<UserRole | null>(null);
+    const firestore = useFirestore();
+    const { user: authUser, isUserLoading } = useUser();
 
-    useEffect(() => {
-        const storedRole = sessionStorage.getItem('userRole') as UserRole;
-        setRole(storedRole);
-    }, []);
+    const userDocRef = useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser]);
+    const { data: currentUserData, isLoading: isRoleLoading } = useDoc<Employee>(userDocRef);
+    
+    const role = currentUserData?.role;
 
-    if (!role) {
-        return null; // or a loading spinner
+    if (isUserLoading || isRoleLoading) {
+        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
     if (role === 'Employee') {
@@ -101,5 +104,9 @@ export default function PerformancePage() {
         );
     }
     
-    return <ManagerPerformanceView />;
+    if (role === 'Senior Manager' || role === 'Management Admin') {
+        return <ManagerPerformanceView />;
+    }
+
+    return null;
 }

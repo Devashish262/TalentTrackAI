@@ -17,22 +17,21 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { mockPayrollData, mockUsers } from "@/lib/mock-data";
-
-type UserRole = 'Management Admin' | 'Employee';
-
-const mockCurrentEmployeeId = mockUsers.find(u => u.role === "Employee")!.uid; // Simulating logged in employee 'Dev Person'
+import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, doc } from 'firebase/firestore';
+import type { PayrollRecord, Employee } from "@/lib/types";
 
 export default function PayrollPage() {
-    const [role, setRole] = useState<UserRole | null>(null);
     const [isPayrollRunning, setIsPayrollRunning] = useState(false);
-    const [selectedPayslip, setSelectedPayslip] = useState<typeof mockPayrollData[0] | null>(null);
+    const [selectedPayslip, setSelectedPayslip] = useState<PayrollRecord | null>(null);
     const { toast } = useToast();
+    const { user: authUser } = useUser();
+    const firestore = useFirestore();
 
-    useEffect(() => {
-        const storedRole = sessionStorage.getItem('userRole') as UserRole;
-        setRole(storedRole);
-    }, []);
+    const userDocRef = useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser]);
+    const { data: currentUser, isLoading: isUserLoading } = useDoc<Employee>(userDocRef);
+
+    const role = currentUser?.role;
 
     const handleRunPayroll = () => {
         setIsPayrollRunning(true);
@@ -45,8 +44,8 @@ export default function PayrollPage() {
         }, 2000);
     };
     
-    if (!role) {
-        return null; // Or a loading spinner
+    if (isUserLoading || !role) {
+        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
     return (
@@ -66,7 +65,7 @@ export default function PayrollPage() {
             {role === 'Management Admin' ? (
                 <AdminPayrollView onSelectPayslip={setSelectedPayslip} />
             ) : (
-                <EmployeePayrollView onSelectPayslip={setSelectedPayslip} />
+                <EmployeePayrollView onSelectPayslip={setSelectedPayslip} employeeId={authUser!.uid}/>
             )}
 
             {selectedPayslip && (
@@ -110,8 +109,15 @@ export default function PayrollPage() {
     );
 }
 
-const EmployeePayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) => void }) => {
-    const employeeSlips = mockPayrollData.filter(p => p.employeeId === mockCurrentEmployeeId);
+const EmployeePayrollView = ({ onSelectPayslip, employeeId }: { onSelectPayslip: (slip: any) => void; employeeId: string; }) => {
+    const firestore = useFirestore();
+    const payrollCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'payroll') : null, [firestore]);
+    const { data: payrollRecords, isLoading } = useCollection<PayrollRecord>(payrollCollectionRef);
+
+    const employeeSlips = useMemo(() => {
+        if (!payrollRecords) return [];
+        return payrollRecords.filter(p => p.employeeId === employeeId);
+    }, [payrollRecords, employeeId]);
 
     return (
         <Card>
@@ -119,6 +125,9 @@ const EmployeePayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any)
                 <CardTitle className="font-headline">My Pay History</CardTitle>
             </CardHeader>
             <CardContent>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-40"><Loader2 className="h-6 w-6 animate-spin" /></div>
+                ) : (
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -142,12 +151,17 @@ const EmployeePayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any)
                         ))}
                     </TableBody>
                 </Table>
+                )}
             </CardContent>
         </Card>
     );
 };
 
 const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) => void }) => {
+    const firestore = useFirestore();
+    const payrollCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'payroll') : null, [firestore]);
+    const { data: payrollRecords, isLoading } = useCollection<PayrollRecord>(payrollCollectionRef);
+    
     return (
         <Card>
             <CardHeader>
@@ -155,6 +169,9 @@ const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) =>
                  <CardDescription>Click a row to see a detailed summary.</CardDescription>
             </CardHeader>
             <CardContent>
+                 {isLoading ? (
+                    <div className="flex justify-center items-center h-60"><Loader2 className="h-6 w-6 animate-spin" /></div>
+                ) : (
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -165,7 +182,7 @@ const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) =>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {mockPayrollData.map((slip) => (
+                        {(payrollRecords || []).map((slip) => (
                             <TableRow key={slip.id} onClick={() => onSelectPayslip(slip)} className="cursor-pointer">
                                 <TableCell className="font-medium">{slip.employeeName}</TableCell>
                                 <TableCell>{slip.payPeriod}</TableCell>
@@ -175,9 +192,8 @@ const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) =>
                         ))}
                     </TableBody>
                 </Table>
+                )}
             </CardContent>
         </Card>
     );
 };
-
-    

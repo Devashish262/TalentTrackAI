@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { type SortingState } from "@tanstack/react-table";
 import { PageHeader } from "@/components/page-header";
-import { DataTable, getColumns, type Employee } from "./columns";
+import { DataTable, getColumns } from "./columns";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import {
@@ -18,25 +19,27 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
-import { mockEmployees } from "@/lib/mock-data";
+import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
+import { collection } from "firebase/firestore";
+import type { Employee } from "@/lib/types";
 
 
 export default function EmployeesPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [sorting, setSorting] = useState<SortingState>([]);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  
+  const usersCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'users');
+  }, [firestore]);
 
-  useEffect(() => {
-    // Simulate data fetching
-    setTimeout(() => {
-        setEmployees(mockEmployees);
-        setIsLoading(false);
-    }, 1000);
-  }, []);
+  const { data: employees, isLoading } = useCollection<Employee>(usersCollectionRef);
 
   const handleAddEmployee = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!firestore) return;
 
     const formData = new FormData(event.currentTarget);
     const name = formData.get("name") as string;
@@ -54,8 +57,7 @@ export default function EmployeesPage() {
       return;
     }
 
-    const newEmployee: Employee = {
-      uid: `user-${Date.now()}`,
+    const newEmployee: Omit<Employee, 'uid'> = {
       name,
       title,
       department,
@@ -64,7 +66,10 @@ export default function EmployeesPage() {
       avatar: `https://picsum.photos/seed/${Math.random()}/40/40`,
     };
 
-    setEmployees(prev => [...prev, newEmployee]);
+    // In a real app, you'd create the user in Firebase Auth first, get the UID, then create the doc.
+    // For this prototype, we're skipping the auth creation part.
+    const usersCollection = collection(firestore, 'users');
+    addDocumentNonBlocking(usersCollection, newEmployee);
     
     toast({
       title: "Employee Added",
@@ -73,7 +78,7 @@ export default function EmployeesPage() {
     setIsAddDialogOpen(false);
   };
 
-  const columns = getColumns(setEmployees);
+  const columns = getColumns();
 
   return (
     <>
@@ -92,7 +97,7 @@ export default function EmployeesPage() {
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       ) : (
-        <DataTable columns={columns} data={employees} />
+        <DataTable columns={columns} data={employees || []} sorting={sorting} setSorting={setSorting} />
       )}
       
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -100,7 +105,7 @@ export default function EmployeesPage() {
           <DialogHeader>
             <DialogTitle>Add New Employee</DialogTitle>
             <DialogDescription>
-              Enter the details for the new employee. This will only be added to the local view.
+              Enter the details for the new employee. This will create a new record in Firestore.
             </DialogDescription>
           </DialogHeader>
           <form id="add-employee-form" onSubmit={handleAddEmployee}>
@@ -135,5 +140,3 @@ export default function EmployeesPage() {
     </>
   );
 }
-
-    

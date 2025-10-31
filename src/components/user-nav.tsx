@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,20 +16,28 @@ import {
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export function UserNav() {
   const userAvatar = PlaceHolderImages.find(p => p.id === 'avatar-1');
   const router = useRouter();
+  const auth = useAuth();
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    setEmail(sessionStorage.getItem('userEmail'));
-  }, []);
+    if (auth.currentUser) {
+      setEmail(auth.currentUser.email);
+    }
+  }, [auth.currentUser]);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('userRole');
-    sessionStorage.removeItem('userEmail');
-    router.push('/login');
+  const handleLogout = async () => {
+    try {
+        await signOut(auth);
+        router.push('/login');
+    } catch (error) {
+        console.error("Error signing out:", error);
+    }
   };
 
   if (!email) {

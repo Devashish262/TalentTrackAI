@@ -29,6 +29,9 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import type { Employee } from '@/lib/types';
+import { doc } from 'firebase/firestore';
 
 type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
 
@@ -50,29 +53,39 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [role, setRole] = useState<UserRole | null>(null);
+  const { user: authUser, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !authUser) return null;
+    return doc(firestore, 'users', authUser.uid);
+  }, [firestore, authUser]);
+
+  const { data: userData, isLoading: isUserDataLoading } = useDoc<Employee>(userDocRef);
+  const role = userData?.role as UserRole | null;
+  
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  
+  useEffect(() => {
+    if (!isUserLoading && !authUser) {
+      router.push('/login');
+    }
+  }, [isUserLoading, authUser, router]);
 
   useEffect(() => {
-    const userRole = sessionStorage.getItem('userRole') as UserRole | null;
-    if (!userRole) {
-      router.push('/login');
-    } else {
-      setRole(userRole);
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userRole));
+    if (role) {
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(role));
       setNavItems(allowedNavItems);
       
       // Redirect if candidate is on the wrong page
-      if (userRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+      if (role === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
           router.push('/dashboard/screening');
       }
-      setIsLoading(false);
     }
-  }, [router, pathname]);
+  }, [role, router, pathname]);
 
 
-  if (isLoading || !role) {
+  if (isUserLoading || isUserDataLoading || !role) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -91,6 +104,7 @@ export default function DashboardLayout({
             {navItems.map((item) => (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton href={item.href}
+                  isActive={pathname.startsWith(item.href)}
                   tooltip={{
                     children: item.label,
                     className: 'font-headline',
@@ -107,6 +121,7 @@ export default function DashboardLayout({
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard/settings"
+                isActive={pathname.startsWith('/dashboard/settings')}
                 tooltip={{
                   children: 'Settings',
                   className: 'font-headline',

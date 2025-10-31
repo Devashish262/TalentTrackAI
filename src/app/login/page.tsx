@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -28,26 +29,20 @@ import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useAuth, initiateEmailSignIn } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
-// Mock user data
-const mockUsers = {
-  'admin@example.com': { role: 'Management Admin' },
-  'recruiter@example.com': { role: 'HR Recruiter' },
-  'manager@example.com': { role: 'Senior Manager' },
-  'employee@example.com': { role: 'Employee' },
-  'candidate@example.com': { role: 'Candidate' },
-};
-
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,26 +56,27 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    const user = mockUsers[values.email as keyof typeof mockUsers];
-
-    if (user) {
-      // Simulate session management
-      sessionStorage.setItem('userRole', user.role);
-      sessionStorage.setItem('userEmail', values.email);
-
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      // onAuthStateChanged in the provider will handle the user state
+      // and the layout will redirect to the dashboard
       toast({
         title: 'Login Successful',
-        description: `Welcome back! You are logged in as ${user.role}.`,
+        description: `Welcome back!`,
       });
+      // The session storage is now handled by the browser's indexedDB via firebase
       router.push('/dashboard');
-    } else {
-      setError('Invalid credentials. Please use one of the test accounts.');
+    } catch (e: any) {
+      const errorCode = e.code;
+      if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password' || errorCode === 'auth/invalid-credential') {
+        setError('Invalid credentials. Please use one of the test accounts.');
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+        console.error(e);
+      }
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   }
 
   return (
