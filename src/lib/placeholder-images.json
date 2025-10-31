@@ -7,6 +7,42 @@
       "imageHint": "team collaboration"
     },
     {
+      "id": "role-admin",
+      "description": "A high-level view of a modern office, representing management and oversight.",
+      "imageUrl": "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fG1hbmFnZW1lbnR8ZW58MHx8MHx8fDA%3D",
+      "imageHint": "management office"
+    },
+    {
+      "id": "role-hr",
+      "description": "A welcoming HR professional meeting with a candidate.",
+      "imageUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8aHIlMjByZWNydWl0ZXJ8ZW58MHx8MHx8fDA%3D",
+      "imageHint": "hr recruiter"
+    },
+    {
+      "id": "role-manager",
+      "description": "A manager leading a team meeting and looking at data on a screen.",
+      "imageUrl": "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8bWFuYWdlciUyMHRlYW18ZW58MHx8MHx8fDA%3D",
+      "imageHint": "manager team"
+    },
+    {
+      "id": "role-employee",
+      "description": "An employee working at their desk in a modern office.",
+      "imageUrl": "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fGVtcGxveWVlfGVufDB8fDB8fHww",
+      "imageHint": "employee desk"
+    },
+    {
+      "id": "role-candidate",
+      "description": "A candidate participating in a video interview.",
+      "imageUrl": "https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8am9iJTIwaW50ZXJ2aWV3fGVufDB8fDB8fHww",
+      "imageHint": "job interview"
+    },
+    {
+      "id": "role-payroll",
+      "description": "Abstract image representing financial data and payroll.",
+      "imageUrl": "https://images.unsplash.com/photo-1620714223084-8fcacc6dfd8d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fHBheXJvbGx8ZW58MHx8MHx8fDA%3D",
+      "imageHint": "payroll data"
+    },
+    {
       "id": "avatar-1",
       "description": "A placeholder avatar image of a woman.",
       "imageUrl": "https://images.unsplash.com/photo-1557053908-4793c484d06f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2MTA1NjI0N3ww&ixlib=rb-4.1.0&q=80&w=1080",

@@ -23,31 +23,37 @@ const roles = [
         icon: Briefcase,
         title: "Management & Admins",
         description: "Oversee operations, manage user roles, and access high-level analytics on workforce productivity and sentiment.",
+        imageId: "role-admin"
     },
     {
         icon: Users,
         title: "HR Recruiters",
         description: "Utilize AI-powered tools to rank resumes, manage candidates, and conduct interactive screening interviews.",
+        imageId: "role-hr"
     },
     {
         icon: TrendingUp,
         title: "Senior Managers",
         description: "Track team performance, conduct AI-assisted reviews, and monitor employee attendance and engagement.",
+        imageId: "role-manager"
     },
     {
         icon: Wallet,
         title: "Employees",
         description: "Access personal dashboards, view pay slips, track performance goals, and submit anonymous feedback.",
+        imageId: "role-employee"
     },
     {
         icon: Bot,
         title: "Candidates",
         description: "Engage in AI-driven screening interviews and experience a streamlined, modern application process.",
+        imageId: "role-candidate"
     },
     {
         icon: CalendarCheck,
         title: "Payroll Specialists",
         description: "Process payroll efficiently, view payment histories, and manage salary-related data across the organization.",
+        imageId: "role-payroll"
     }
 ];
 
@@ -125,21 +131,33 @@ export default function Home() {
                         <CarouselContent>
                         {roles.map((role, index) => {
                             const Icon = role.icon;
+                            const roleImage = PlaceHolderImages.find(p => p.id === role.imageId);
                             return (
                                 <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
                                     <div className="p-1 h-full">
-                                    <Card className="flex flex-col justify-between h-full shadow-md hover:shadow-xl transition-shadow duration-300">
-                                        <CardHeader>
-                                            <div className="flex items-center gap-4">
-                                                <div className="bg-primary/10 text-primary p-3 rounded-full">
+                                    <Card className="flex flex-col justify-between h-full shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                                        <CardContent className="p-0 relative">
+                                            {roleImage && (
+                                                <Image
+                                                    src={roleImage.imageUrl}
+                                                    alt={roleImage.description}
+                                                    data-ai-hint={roleImage.imageHint}
+                                                    width={400}
+                                                    height={250}
+                                                    className="w-full h-40 object-cover group-hover:scale-105 transition-transform duration-500"
+                                                />
+                                            )}
+                                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                                        </CardContent>
+                                        <CardHeader className="relative -mt-16 z-10 p-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="bg-primary/80 text-primary-foreground p-3 rounded-full border-4 border-background/50 backdrop-blur-sm">
                                                     <Icon className="w-6 h-6" />
                                                 </div>
-                                                <CardTitle className="font-headline text-xl">{role.title}</CardTitle>
+                                                <CardTitle className="font-headline text-xl text-white">{role.title}</CardTitle>
                                             </div>
+                                             <CardDescription className="text-gray-300 pt-2 min-h-[60px]">{role.description}</CardDescription>
                                         </CardHeader>
-                                        <CardContent>
-                                        <p className="text-muted-foreground">{role.description}</p>
-                                        </CardContent>
                                     </Card>
                                     </div>
                                 </CarouselItem>
