@@ -1,14 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/page-header";
 import { PerformanceReviewForm } from "./performance-form";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Star, Loader2 } from "lucide-react";
-import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
-import { collection, doc } from 'firebase/firestore';
 import type { Employee } from "@/lib/types";
 
 
@@ -78,15 +76,18 @@ const ManagerPerformanceView = () => (
 
 
 export default function PerformancePage() {
-    const firestore = useFirestore();
-    const { user: authUser, isUserLoading } = useUser();
+    const [role, setRole] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const userDocRef = useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser]);
-    const { data: currentUserData, isLoading: isRoleLoading } = useDoc<Employee>(userDocRef);
-    
-    const role = currentUserData?.role;
+    useEffect(() => {
+        const userStr = sessionStorage.getItem('mockUser');
+        if (userStr) {
+            setRole(JSON.parse(userStr).role);
+        }
+        setIsLoading(false);
+    }, []);
 
-    if (isUserLoading || isRoleLoading) {
+    if (isLoading) {
         return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 

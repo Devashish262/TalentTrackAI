@@ -29,9 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { mockUsers } from '@/lib/mock-data'; // Using mock data for login
-import { useAuth } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { mockUsers } from '@/lib/mock-data'; 
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -43,7 +41,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,37 +54,24 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
-    // Simulate a network delay
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    try {
-      const foundUser = mockUsers.find(user => user.email === values.email);
+    const foundUser = mockUsers.find(user => user.email === values.email);
+    
+    if (foundUser && values.password === 'password') {
+      sessionStorage.setItem('mockUser', JSON.stringify(foundUser));
       
-      // Simple password check for the mock scenario
-      if (foundUser && values.password === 'password') {
-        // Perform anonymous sign-in to get permissions
-        if(auth) {
-          await signInAnonymously(auth);
-        }
-
-        // Store mock user info in session storage to simulate a logged-in state
-        sessionStorage.setItem('mockUser', JSON.stringify(foundUser));
-        
-        toast({
-          title: 'Login Successful',
-          description: `Welcome back, ${foundUser.name}!`,
-        });
-        
-        router.push('/dashboard');
-      } else {
-        setError('Invalid credentials. Please use one of the test accounts.');
-      }
-    } catch (e: any) {
-      setError('An unexpected error occurred. Please try again.');
-      console.error(e);
-    } finally {
-      setIsLoading(false);
+      toast({
+        title: 'Login Successful',
+        description: `Welcome back, ${foundUser.name}!`,
+      });
+      
+      router.push('/dashboard');
+    } else {
+      setError('Invalid credentials. Please use one of the test accounts.');
     }
+
+    setIsLoading(false);
   }
 
   return (

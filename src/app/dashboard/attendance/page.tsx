@@ -10,13 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { User, Check, X } from "lucide-react";
+import { User, Check, X, Loader2 } from "lucide-react";
 import type { DayContentProps } from "react-day-picker";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useFirestore, useCollection, useMemoFirebase, useUser, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
-import { collection, doc, where, query } from 'firebase/firestore';
 import type { AttendanceRecord, Employee, AttendanceStatus } from "@/lib/types";
+import { mockInitialAttendance, mockUsers } from "@/lib/mock-data";
 import {
   Dialog,
   DialogContent,
@@ -45,22 +44,24 @@ export default function AttendancePage() {
   const [toastInfo, setToastInfo] = useState<ToastInfo | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState<Employee | null>(null);
+  
+  const [currentUser, setCurrentUser] = useState<Employee | null>(null);
+  const [allAttendanceRecords, setAllAttendanceRecords] = useState<AttendanceRecord[]>([]);
+  const [allUsers, setAllUsers] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user: authUser } = useUser();
-  const { data: currentUser, isLoading: isCurrentUserLoading } = useDoc<Employee>(
-    useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser])
-  );
 
-  const attendanceCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'attendance');
-  }, [firestore]);
-
-  const { data: allAttendanceRecords } = useCollection<AttendanceRecord>(attendanceCollectionRef);
-  const { data: allUsers } = useCollection<Employee>(useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]));
-
+  useEffect(() => {
+    setIsLoading(true);
+    const userStr = sessionStorage.getItem('mockUser');
+    if (userStr) {
+      setCurrentUser(JSON.parse(userStr));
+    }
+    setAllAttendanceRecords(mockInitialAttendance);
+    setAllUsers(mockUsers);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
       if (toastInfo) {
@@ -88,7 +89,7 @@ export default function AttendancePage() {
   const isManagerOrHr = userRole === "Management Admin" || userRole === "HR Recruiter" || userRole === "Senior Manager";
 
   const handleMarkAttendance = (status: AttendanceStatus) => {
-    if (!date || !currentUser || !firestore) {
+    if (!date || !currentUser) {
       toast({ variant: "destructive", title: "No date selected", description: "Please select a date from the calendar." });
       return;
     }
@@ -100,54 +101,60 @@ export default function AttendancePage() {
         return;
     }
 
-    const existingRecord = allAttendanceRecords?.find(rec => isSameDay(new Date(rec.date), selectedDay) && rec.userId === currentUser.uid);
+    const existingRecordIndex = allAttendanceRecords.findIndex(rec => isSameDay(rec.date, selectedDay) && rec.userId === currentUser.uid);
 
-    if (existingRecord) {
+    if (existingRecordIndex > -1) {
+      const existingRecord = allAttendanceRecords[existingRecordIndex];
       if (!existingRecord.verified) {
-        const docRef = doc(firestore, 'attendance', existingRecord.id);
-        updateDocumentNonBlocking(docRef, { pendingStatus: status });
+        const updatedRecords = [...allAttendanceRecords];
+        updatedRecords[existingRecordIndex] = { ...existingRecord, pendingStatus: status };
+        setAllAttendanceRecords(updatedRecords);
       } else {
         toast({ variant: "destructive", title: "Attendance Locked", description: "This record has already been verified by management." });
       }
     } else {
-      const newRecord: Omit<AttendanceRecord, 'id'> = {
+      const newRecord: AttendanceRecord = {
+        id: `MOCK-${Date.now()}`,
         userId: currentUser.uid,
         userName: currentUser.name || currentUser.email,
-        date: selectedDay.toISOString(),
+        date: selectedDay,
         status: 'Unmarked',
         pendingStatus: status,
         verified: false,
       };
-      addDocumentNonBlocking(collection(firestore, 'attendance'), newRecord);
+      setAllAttendanceRecords(prev => [...prev, newRecord]);
     }
     
     setToastInfo({ type: 'submitted', status: status, date: date });
   };
 
   const handleVerification = (recordId: string, action: 'approve' | 'reject') => {
-     if (!firestore || !allAttendanceRecords) return;
-     const record = allAttendanceRecords.find(r => r.id === recordId);
-     if (!record) return;
+     const recordIndex = allAttendanceRecords.findIndex(r => r.id === recordId);
+     if (recordIndex === -1) return;
 
-     const docRef = doc(firestore, 'attendance', recordId);
-
+     const record = allAttendanceRecords[recordIndex];
+     const updatedRecords = [...allAttendanceRecords];
+     
       if (action === 'approve' && record.pendingStatus) {
-          updateDocumentNonBlocking(docRef, {
+          updatedRecords[recordIndex] = {
+            ...record,
             status: record.pendingStatus,
-            pendingStatus: null, // Firestore doesn't store undefined, use null
+            pendingStatus: null,
             verified: true,
-          });
+          };
           setToastInfo({ type: 'approved', userName: record.userName, status: record.pendingStatus });
       } else { // Reject
-          updateDocumentNonBlocking(docRef, {
+          updatedRecords[recordIndex] = {
+            ...record,
             pendingStatus: null,
-          });
+          };
           setToastInfo({ type: 'rejected', userName: record.userName });
       }
+      setAllAttendanceRecords(updatedRecords);
   };
   
   const handleViewEmployeeDetails = (userId: string) => {
-    const employee = allUsers?.find(u => u.uid === userId);
+    const employee = allUsers.find(u => u.uid === userId);
     if(employee) {
         setSelectedEmployeeDetails(employee);
         setIsDetailDialogOpen(true);
@@ -155,7 +162,6 @@ export default function AttendancePage() {
   };
 
   const displayedRecords = useMemo(() => {
-    if (!allAttendanceRecords) return [];
     if (isManagerOrHr) {
       if (selectedEmployeeId === "all") {
         return allAttendanceRecords;
@@ -166,15 +172,13 @@ export default function AttendancePage() {
   }, [allAttendanceRecords, isManagerOrHr, selectedEmployeeId, currentUser?.uid]);
   
   const pendingForDay = useMemo(() => {
-    if (!date || !isManagerOrHr || !allAttendanceRecords) return [];
-    return allAttendanceRecords.filter(r => isSameDay(new Date(r.date), date) && r.pendingStatus && !r.verified);
+    if (!date || !isManagerOrHr) return [];
+    return allAttendanceRecords.filter(r => isSameDay(r.date, date) && r.pendingStatus && !r.verified);
   }, [date, allAttendanceRecords, isManagerOrHr]);
 
 
   const DayContent = (props: DayContentProps) => {
-    if (!displayedRecords) return <div className="relative flex justify-center items-center h-full w-full">{props.dayNumber}</div>;
-    
-    const recordsForDay = displayedRecords.filter(rec => isSameDay(new Date(rec.date), props.date));
+    const recordsForDay = displayedRecords.filter(rec => isSameDay(rec.date, props.date));
     if (recordsForDay.length === 0) return <div className="relative flex justify-center items-center h-full w-full">{props.dayNumber}</div>;
 
     const uniqueRecords = recordsForDay.filter(rec => rec.status !== 'Unmarked' || rec.pendingStatus);
@@ -195,9 +199,13 @@ export default function AttendancePage() {
   };
 
   const selectedDayRecord = useMemo(() => {
-    if (!date || !currentUser || !allAttendanceRecords) return null;
-    return allAttendanceRecords.find(rec => isSameDay(new Date(rec.date), date) && rec.userId === currentUser.uid);
+    if (!date || !currentUser) return null;
+    return allAttendanceRecords.find(rec => isSameDay(rec.date, date) && rec.userId === currentUser.uid);
   }, [date, allAttendanceRecords, currentUser]);
+
+  if (isLoading) {
+    return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
 
   return (
     <>
@@ -208,7 +216,7 @@ export default function AttendancePage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card className="lg:col-span-2">
            <CardHeader>
-            {isManagerOrHr && allUsers && (
+            {isManagerOrHr && (
               <div className="flex items-center justify-between mb-4">
                   <CardTitle className="font-headline">Team Calendar</CardTitle>
                   <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
@@ -297,8 +305,8 @@ export default function AttendancePage() {
                 
                 <h4 className="font-medium pt-4 border-t">Verified Records</h4>
                 <div className="space-y-3 max-h-60 overflow-y-auto">
-                    {date && displayedRecords && displayedRecords.filter(r => isSameDay(new Date(r.date), date) && r.verified).length > 0 ? (
-                      displayedRecords.filter(r => isSameDay(new Date(r.date), date) && r.verified).map(rec => (
+                    {date && displayedRecords && displayedRecords.filter(r => isSameDay(r.date, date) && r.verified).length > 0 ? (
+                      displayedRecords.filter(r => isSameDay(r.date, date) && r.verified).map(rec => (
                         <div key={rec.id} className="flex items-center justify-between">
                             <button className="flex items-center gap-2 text-left hover:underline" onClick={() => handleViewEmployeeDetails(rec.userId)}>
                                 <Avatar className="h-8 w-8"><AvatarFallback><User size={16} /></AvatarFallback></Avatar>

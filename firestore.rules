@@ -201,19 +201,19 @@ service cloud.firestore {
     }
 
     match /attendance/{attendanceId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if true;
     }
 
     match /payroll/{payrollId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if true;
     }
 
      match /open_positions/{positionId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if true;
     }
 
      match /performance/{performanceId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if true;
     }
   }
 }

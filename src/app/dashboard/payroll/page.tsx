@@ -17,19 +17,23 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
-import { collection, doc } from 'firebase/firestore';
 import type { PayrollRecord, Employee } from "@/lib/types";
+import { mockPayrollData } from "@/lib/mock-data";
 
 export default function PayrollPage() {
     const [isPayrollRunning, setIsPayrollRunning] = useState(false);
     const [selectedPayslip, setSelectedPayslip] = useState<PayrollRecord | null>(null);
     const { toast } = useToast();
-    const { user: authUser } = useUser();
-    const firestore = useFirestore();
+    const [currentUser, setCurrentUser] = useState<Employee | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const userDocRef = useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser]);
-    const { data: currentUser, isLoading: isUserLoading } = useDoc<Employee>(userDocRef);
+    useEffect(() => {
+        const userStr = sessionStorage.getItem('mockUser');
+        if (userStr) {
+            setCurrentUser(JSON.parse(userStr));
+        }
+        setIsLoading(false);
+    }, []);
 
     const role = currentUser?.role;
 
@@ -44,7 +48,7 @@ export default function PayrollPage() {
         }, 2000);
     };
     
-    if (isUserLoading || !role) {
+    if (isLoading || !role) {
         return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
@@ -65,7 +69,7 @@ export default function PayrollPage() {
             {role === 'Management Admin' ? (
                 <AdminPayrollView onSelectPayslip={setSelectedPayslip} />
             ) : (
-                <EmployeePayrollView onSelectPayslip={setSelectedPayslip} employeeId={authUser!.uid}/>
+                currentUser && <EmployeePayrollView onSelectPayslip={setSelectedPayslip} employeeId={currentUser!.uid}/>
             )}
 
             {selectedPayslip && (
@@ -110,12 +114,16 @@ export default function PayrollPage() {
 }
 
 const EmployeePayrollView = ({ onSelectPayslip, employeeId }: { onSelectPayslip: (slip: any) => void; employeeId: string; }) => {
-    const firestore = useFirestore();
-    const payrollCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'payroll') : null, [firestore]);
-    const { data: payrollRecords, isLoading } = useCollection<PayrollRecord>(payrollCollectionRef);
+    const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        setIsLoading(true);
+        setPayrollRecords(mockPayrollData);
+        setIsLoading(false);
+    }, []);
 
     const employeeSlips = useMemo(() => {
-        if (!payrollRecords) return [];
         return payrollRecords.filter(p => p.employeeId === employeeId);
     }, [payrollRecords, employeeId]);
 
@@ -158,9 +166,14 @@ const EmployeePayrollView = ({ onSelectPayslip, employeeId }: { onSelectPayslip:
 };
 
 const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) => void }) => {
-    const firestore = useFirestore();
-    const payrollCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'payroll') : null, [firestore]);
-    const { data: payrollRecords, isLoading } = useCollection<PayrollRecord>(payrollCollectionRef);
+    const [payrollRecords, setPayrollRecords] = useState<PayrollRecord[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        setIsLoading(true);
+        setPayrollRecords(mockPayrollData);
+        setIsLoading(false);
+    }, []);
     
     return (
         <Card>
@@ -182,7 +195,7 @@ const AdminPayrollView = ({ onSelectPayslip }: { onSelectPayslip: (slip: any) =>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {(payrollRecords || []).map((slip) => (
+                        {payrollRecords.map((slip) => (
                             <TableRow key={slip.id} onClick={() => onSelectPayslip(slip)} className="cursor-pointer">
                                 <TableCell className="font-medium">{slip.employeeName}</TableCell>
                                 <TableCell>{slip.payPeriod}</TableCell>

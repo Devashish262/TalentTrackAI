@@ -1,6 +1,5 @@
 export type Employee = {
   uid: string;
-  id: string; // id is the same as uid for employees from users collection
   name?: string;
   email: string;
   role: string;
@@ -22,7 +21,7 @@ export interface AttendanceRecord {
   id: string;
   userId: string;
   userName: string;
-  date: string; // ISO string
+  date: Date; // Changed to Date object
   status: AttendanceStatus | 'Unmarked';
   pendingStatus?: AttendanceStatus | null;
   verified: boolean;

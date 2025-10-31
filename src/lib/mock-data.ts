@@ -1,17 +1,19 @@
 import type { Employee, PerformanceRecord, PayrollRecord, AttendanceRecord, Candidate, OpenPosition } from '@/lib/types';
 import { startOfToday, subDays } from 'date-fns';
 
-export const mockUsers: Omit<Employee, 'avatar'>[] = [
-  { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin', title: 'CEO', department: 'Management' },
-  { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter', title: 'Recruiter', department: 'Human Resources' },
-  { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager', title: 'Engineering Manager', department: 'Engineering' },
-  { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee', title: 'Software Engineer', department: 'Engineering' },
-  { uid: '5', name: 'Test Candidate', email: 'candidate@example.com', role: 'Candidate', title: 'Applicant', department: 'N/A' },
+export const mockUsers: Employee[] = [
+  { uid: '1', name: 'Admin User', email: 'admin@example.com', role: 'Management Admin', title: 'CEO', department: 'Management', avatar: 'https://picsum.photos/seed/1/40/40' },
+  { uid: '2', name: 'HR Person', email: 'recruiter@example.com', role: 'HR Recruiter', title: 'Recruiter', department: 'Human Resources', avatar: 'https://picsum.photos/seed/2/40/40' },
+  { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager', title: 'Engineering Manager', department: 'Engineering', avatar: 'https://picsum.photos/seed/3/40/40' },
+  { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee', title: 'Software Engineer', department: 'Engineering', avatar: 'https://picsum.photos/seed/4/40/40' },
+  { uid: '5', name: 'Test Candidate', email: 'candidate@example.com', role: 'Candidate', title: 'Applicant', department: 'N/A', avatar: 'https://picsum.photos/seed/5/40/40' },
+  { uid: '6', name: 'Present Employee', email: 'present@example.com', role: 'Employee', title: 'QA Tester', department: 'Engineering', avatar: 'https://picsum.photos/seed/6/40/40' },
+  { uid: '7', name: 'Absent Employee', email: 'absent@example.com', role: 'Employee', title: 'Designer', department: 'Design', avatar: 'https://picsum.photos/seed/7/40/40' },
 ];
 
-export const mockEmployees: Employee[] = mockUsers.filter(u => u.role !== 'Candidate').map(u => ({ ...u, avatar: `https://picsum.photos/seed/${u.uid}/40/40` }));
+export const mockEmployees: Employee[] = mockUsers.filter(u => u.role !== 'Candidate');
 
-export const mockCandidates: Omit<Candidate, "rank" | "score">[] = [
+export let mockCandidates: Candidate[] = [
   { id: "CAND-001", name: "Alice Johnson", status: "Interviewing", role: "Candidate" },
   { id: "CAND-002", name: "Bob Williams", status: "Pending", role: "Candidate" },
   { id: "CAND-003", name: "Charlie Brown", status: "Pending", role: "Candidate" },
@@ -20,24 +22,24 @@ export const mockCandidates: Omit<Candidate, "rank" | "score">[] = [
 ];
 
 const today = startOfToday();
-export const mockInitialAttendance: AttendanceRecord[] = [
+export let mockInitialAttendance: AttendanceRecord[] = [
   // --- Verified Records for different users ---
+  { id: 'att_today1', userId: '6', userName: 'Present Employee', date: today, status: 'Present', verified: true },
+  { id: 'att_today2', userId: '7', userName: 'Absent Employee', date: today, status: 'Absent', verified: true },
+  { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
+  
+  // Previous days
   { id: 'att1', userId: '4', userName: 'Dev Person', date: subDays(today, 5), status: 'Present', verified: true },
-  { id: 'att2', userId: '4', userName: 'Dev Person', date: subDays(today, 4), status: 'Present', verified: true },
+  { id: 'att2', userId: '6', userName: 'Present Employee', date: subDays(today, 4), status: 'Present', verified: true },
   { id: 'att3', userId: '3', userName: 'Team Manager', date: subDays(today, 3), status: 'Leave', verified: true },
   { id: 'att4', userId: '2', userName: 'HR Person', date: subDays(today, 2), status: 'Present', verified: true },
-  
-  // Today's verified records
-  { id: 'att_today1', userId: '1', userName: 'Admin User', date: today, status: 'Present', verified: true },
-  { id: 'att_today2', userId: '2', userName: 'HR Person', date: today, status: 'Absent', verified: true },
-  { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
 
   // --- Pending Records ---
   { id: 'att_pending_1', userId: '4', userName: 'Dev Person', date: subDays(today, 1), status: 'Unmarked', pendingStatus: 'Present', verified: false },
 ];
 
 
-export const mockPayrollData: PayrollRecord[] = [
+export let mockPayrollData: PayrollRecord[] = [
     { id: 'pay1', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-05-01 to 2024-05-31', amount: 5000, status: 'Paid' },
     { id: 'pay2', employeeId: '4', employeeName: 'Dev Person', payPeriod: '2024-04-01 to 2024-04-30', amount: 4950, status: 'Paid' },
     { id: 'pay3', employeeId: '3', employeeName: 'Team Manager', payPeriod: '2024-05-01 to 2024-05-31', amount: 7500, status: 'Paid' },
@@ -45,7 +47,7 @@ export const mockPayrollData: PayrollRecord[] = [
     { id: 'pay5', employeeId: '1', employeeName: 'Admin User', payPeriod: '2024-05-01 to 2024-05-31', amount: 9000, status: 'Paid' },
 ];
 
-export const mockOpenPositions: OpenPosition[] = [
+export let mockOpenPositions: OpenPosition[] = [
     { id: 'pos1', name: 'Senior React Developer', department: 'Engineering' },
     { id: 'pos2', name: 'UX Designer', department: 'Design' },
     { id: 'pos3', name: 'Product Manager', department: 'Product' },
@@ -53,7 +55,7 @@ export const mockOpenPositions: OpenPosition[] = [
     { id: 'pos5', name: 'DevOps Engineer', department: 'Engineering' },
 ];
 
-export const mockPerformanceRecords: PerformanceRecord[] = [
+export let mockPerformanceRecords: PerformanceRecord[] = [
   {
     id: 'perf1',
     employeeId: '1',

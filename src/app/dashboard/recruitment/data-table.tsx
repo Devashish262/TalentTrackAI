@@ -24,9 +24,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
 import type { Candidate } from "@/lib/types";
+import { mockCandidates } from "@/lib/mock-data";
 
 function CandidateProfileDialog({
   candidate,
@@ -83,17 +82,20 @@ export function RecruitmentDataTable() {
   const [isRanking, setIsRanking] = React.useState(false);
   const [rankedResults, setRankedResults] = React.useState<(Candidate & { score: number; rank: number; })[]>([]);
   const [selectedCandidate, setSelectedCandidate] = React.useState<(Candidate & { score: number; }) | null>(null);
-  const firestore = useFirestore();
+  const [candidates, setCandidates] = React.useState<Candidate[]>([]);
+  const [isLoadingCandidates, setIsLoadingCandidates] = React.useState(true);
 
-  const candidatesRef = useMemoFirebase(() => firestore ? collection(firestore, 'candidates') : null, [firestore]);
-  const { data: candidates, isLoading: isLoadingCandidates } = useCollection<Candidate>(candidatesRef);
+  React.useEffect(() => {
+    setIsLoadingCandidates(true);
+    setCandidates(mockCandidates);
+    setIsLoadingCandidates(false);
+  }, []);
 
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!candidates) return;
     setIsRanking(true);
-    // Simulate AI processing
     setTimeout(() => {
       const scoredCandidates = candidates.map(c => ({...c, score: Math.floor(Math.random() * 25) + 75 }));
       const sortedCandidates = scoredCandidates.sort((a, b) => b.score - a.score);

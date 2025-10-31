@@ -16,32 +16,22 @@ import {
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
-import { signOut } from 'firebase/auth';
 
 export function UserNav() {
   const userAvatar = PlaceHolderImages.find(p => p.id === 'avatar-1');
   const router = useRouter();
-  const auth = useAuth();
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
     const mockUser = sessionStorage.getItem('mockUser');
     if (mockUser) {
         setEmail(JSON.parse(mockUser).email);
-    } else if (auth.currentUser) {
-      setEmail(auth.currentUser.email);
     }
-  }, [auth.currentUser]);
+  }, []);
 
   const handleLogout = async () => {
-    try {
-        sessionStorage.removeItem('mockUser');
-        await signOut(auth);
-        router.push('/login');
-    } catch (error) {
-        console.error("Error signing out:", error);
-    }
+    sessionStorage.removeItem('mockUser');
+    router.push('/login');
   };
 
   if (!email) {

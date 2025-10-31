@@ -38,24 +38,25 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { ToastAction } from "@/components/ui/toast";
-import { useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
-import { doc, collection } from 'firebase/firestore';
 import { generateAIPerformanceEvaluation, type AIPerformanceEvaluation } from "@/ai/flows/ai-performance-analyst";
 import type { Employee, PerformanceRecord } from "@/lib/types";
+import { mockPerformanceRecords } from "@/lib/mock-data";
 
 const AIEvaluationDialog = ({ employee, isOpen, onOpenChange }: { employee: Employee, isOpen: boolean, onOpenChange: (open: boolean) => void }) => {
-    const firestore = useFirestore();
-    const performanceRecordRef = useMemoFirebase(() => {
-        if (!firestore || !employee.uid) return null;
-        return doc(firestore, 'performance', employee.uid);
-    }, [firestore, employee.uid]);
-
-    const { data: performanceRecord, isLoading: isLoadingRecord } = useDoc<PerformanceRecord>(performanceRecordRef);
+    const [performanceRecord, setPerformanceRecord] = useState<PerformanceRecord | null>(null);
+    const [isLoadingRecord, setIsLoadingRecord] = useState(true);
 
     const [aiEvaluation, setAIEvaluation] = useState<AIPerformanceEvaluation | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
     const { toast } = useToast();
+
+    useState(() => {
+        setIsLoadingRecord(true);
+        // Simulate fetching data
+        const record = mockPerformanceRecords.find(p => p.employeeId === employee.uid) || null;
+        setPerformanceRecord(record);
+        setIsLoadingRecord(false);
+    });
 
     const handleGenerateEvaluation = async () => {
         if (!performanceRecord || !employee.name) return;
@@ -185,16 +186,13 @@ const AIEvaluationDialog = ({ employee, isOpen, onOpenChange }: { employee: Empl
 
 const EmployeeActions = ({ employee }: { employee: Employee }) => {
   const { toast } = useToast();
-  const firestore = useFirestore();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
 
   const handleDeactivate = () => {
-    if (!firestore) return;
-    const docRef = doc(firestore, 'users', employee.uid);
-    deleteDocumentNonBlocking(docRef);
-
+    // This would be a database call in a real app
+    console.log("Deactivating employee:", employee.uid);
     toast({
       title: "Employee Deactivated",
       description: `${employee.name || employee.email} has been deactivated.`,
@@ -203,8 +201,6 @@ const EmployeeActions = ({ employee }: { employee: Employee }) => {
   
   const handleSaveChanges = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!firestore) return;
-    
     const formData = new FormData(event.currentTarget);
     const updatedData = {
       name: formData.get("name") as string,
@@ -213,9 +209,7 @@ const EmployeeActions = ({ employee }: { employee: Employee }) => {
       email: formData.get("email") as string,
     };
     
-    const docRef = doc(firestore, 'users', employee.uid);
-    updateDocumentNonBlocking(docRef, updatedData);
-    
+    console.log("Saving changes for:", employee.uid, updatedData);
     toast({
       title: "Changes Saved",
       description: `The profile for ${updatedData.name} has been updated.`,
@@ -228,7 +222,6 @@ const EmployeeActions = ({ employee }: { employee: Employee }) => {
       const formData = new FormData(event.currentTarget);
       const inviteEmail = formData.get("invite-email") as string;
       
-      // In a real app, this would integrate with a calendar API
       toast({
           title: "Meeting Scheduled (Simulated)",
           description: `A meeting invite has been sent to ${inviteEmail}.`

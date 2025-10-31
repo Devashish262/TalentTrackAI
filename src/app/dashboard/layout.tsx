@@ -29,9 +29,8 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import type { Employee } from '@/lib/types';
-import { doc } from 'firebase/firestore';
+import { mockUsers } from '@/lib/mock-data';
 
 type UserRole = 'Management Admin' | 'HR Recruiter' | 'Senior Manager' | 'Employee' | 'Candidate';
 
@@ -53,62 +52,30 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user: authUser, isUserLoading } = useUser();
-  const firestore = useFirestore();
-  const [role, setRole] = useState<UserRole | null>(null);
-  const [mockUserId, setMockUserId] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<Employee | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const mockUserItem = sessionStorage.getItem('mockUser');
     if (mockUserItem) {
-        setMockUserId(JSON.parse(mockUserItem)?.uid);
-    }
-  }, []);
-
-  const userDocRef = useMemoFirebase(() => {
-    // We must wait for auth to be ready, and for us to have a mockUserId if we are in that flow.
-    if (isUserLoading || !firestore) return null;
-    
-    // If we have a mock user ID, use it. This happens *after* anonymous sign-in has completed.
-    if (mockUserId) {
-      return doc(firestore, 'users', mockUserId);
-    }
-    
-    // Otherwise, use the real authenticated user, but only if they exist.
-    if (authUser) {
-      return doc(firestore, 'users', authUser.uid);
-    }
-
-    return null; // Return null if no user is available yet
-  }, [firestore, authUser, isUserLoading, mockUserId]);
-
-  const { data: userData, isLoading: isUserDataLoading } = useDoc<Employee>(userDocRef);
-  
-  const [navItems, setNavItems] = useState<typeof allNavItems>([]);
-  
-  useEffect(() => {
-    // Redirect to login if auth is checked and no user is found (and no mock session exists)
-    const mockUser = sessionStorage.getItem('mockUser');
-    if (!isUserLoading && !authUser && !mockUser) {
+      const userData: Employee = JSON.parse(mockUserItem);
+      setCurrentUser(userData);
+    } else {
       router.push('/login');
     }
-  }, [isUserLoading, authUser, router]);
+    setIsLoading(false);
+  }, [router]);
+  
+  const role = currentUser?.role as UserRole | null;
+  const navItems = role ? allNavItems.filter(item => item.roles.includes(role)) : [];
 
   useEffect(() => {
-    const userRole = userData?.role as UserRole | null;
-    if (userRole) {
-      setRole(userRole);
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userRole));
-      setNavItems(allowedNavItems);
-      
-      if (userRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
-          router.push('/dashboard/screening');
-      }
+    if (role === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+      router.push('/dashboard/screening');
     }
-  }, [userData, router, pathname]);
+  }, [role, pathname, router]);
 
-
-  if (isUserLoading || isUserDataLoading || !role) {
+  if (isLoading || !currentUser) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />

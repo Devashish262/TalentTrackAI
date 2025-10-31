@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -10,15 +10,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck } from "lucide-react";
+import { Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck, Loader2 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
-import { useFirestore, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
-import { collection, query, where, Timestamp } from 'firebase/firestore';
 import type { Candidate, Employee, AttendanceRecord, OpenPosition } from "@/lib/types";
+import { mockEmployees, mockInitialAttendance, mockCandidates, mockOpenPositions } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
 import Link from 'next/link';
 import {
@@ -45,16 +44,15 @@ const chartConfig = {
 };
 
 const ManagerAdminDashboard = () => {
-    const firestore = useFirestore();
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
-    const usersCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-    const { data: employees } = useCollection<Employee>(usersCollectionRef);
-
-    const attendanceCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
-    const { data: attendanceRecords } = useCollection<AttendanceRecord>(attendanceCollectionRef);
+    useEffect(() => {
+        setEmployees(mockEmployees);
+        setAttendanceRecords(mockInitialAttendance);
+    }, []);
     
     const pendingApprovals = useMemo(() => {
-        if (!attendanceRecords) return 0;
         return attendanceRecords.filter(a => !!a.pendingStatus).length;
     }, [attendanceRecords]);
     
@@ -156,28 +154,26 @@ const ManagerAdminDashboard = () => {
 };
 
 const HRDashboard = () => {
-    const firestore = useFirestore();
     const today = startOfToday();
 
-    const candidatesCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'candidates') : null, [firestore]);
-    const { data: candidates } = useCollection<Candidate>(candidatesCollectionRef);
+    const [candidates, setCandidates] = useState<Candidate[]>([]);
+    const [openPositions, setOpenPositions] = useState<OpenPosition[]>([]);
+    const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
-    const openPositionsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'open_positions') : null, [firestore]);
-    const { data: openPositions } = useCollection<OpenPosition>(openPositionsCollectionRef);
+    useEffect(() => {
+        setCandidates(mockCandidates);
+        setOpenPositions(mockOpenPositions);
+        setAttendanceRecords(mockInitialAttendance);
+    }, []);
 
-    const attendanceCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'attendance') : null, [firestore]);
-    const { data: attendanceRecords } = useCollection<AttendanceRecord>(attendanceCollectionRef);
-    
-    const activeCandidates = useMemo(() => candidates?.filter(c => c.status !== 'Rejected') || [], [candidates]);
+    const activeCandidates = useMemo(() => candidates.filter(c => c.status !== 'Rejected') || [], [candidates]);
     
     const employeesPresent = useMemo(() => {
-        if (!attendanceRecords) return [];
-        return attendanceRecords.filter(r => r.verified && isSameDay(new Date(r.date), today) && r.status === 'Present')
+        return attendanceRecords.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Present')
     }, [attendanceRecords, today]);
 
     const employeesOnLeave = useMemo(() => {
-        if (!attendanceRecords) return [];
-        return attendanceRecords.filter(r => r.verified && isSameDay(new Date(r.date), today) && r.status === 'Leave')
+        return attendanceRecords.filter(r => r.verified && isSameDay(r.date, today) && r.status === 'Leave')
     }, [attendanceRecords, today]);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -207,7 +203,7 @@ const HRDashboard = () => {
               </p>
           </CardContent>
         </Card>
-        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name, detail: c.role })))}>
+        <Card className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleCardClick("Active Candidates", activeCandidates.map(c => ({ id: c.id, name: c.name, detail: c.role }))) }>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
               Active Candidates
@@ -298,10 +294,9 @@ const HRDashboard = () => {
                 {dialogData.map((item) => (
                   <li key={item.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
                     <div>
-                        <span className="font-medium">{item.name}</span>
-                        <span className="text-xs text-muted-foreground ml-2">ID: {item.id}</span>
+                        <p className="font-medium">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">ID: {item.id} | Role: {item.detail}</p>
                     </div>
-                    <span className="text-sm text-muted-foreground">{item.detail}</span>
                   </li>
                 ))}
               </ul>
@@ -317,11 +312,14 @@ const HRDashboard = () => {
 
 
 const EmployeeDashboard = () => {
-    const firestore = useFirestore();
-    const { user: authUser } = useUser();
+    const [employee, setEmployee] = useState<Employee | null>(null);
 
-    const userDocRef = useMemoFirebase(() => (firestore && authUser) ? doc(firestore, 'users', authUser.uid) : null, [firestore, authUser]);
-    const { data: employee } = useDoc<Employee>(userDocRef);
+    useEffect(() => {
+        const user = sessionStorage.getItem('mockUser');
+        if (user) {
+            setEmployee(JSON.parse(user));
+        }
+    }, []);
 
     const employeeAvatar = PlaceHolderImages.find(p => p.id === 'avatar-4');
 
@@ -374,15 +372,18 @@ const EmployeeDashboard = () => {
 
 
 export default function DashboardPage() {
-  const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
+  const [role, setRole] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   
-  const userDocRef = useMemoFirebase(() => (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
-  const { data: currentUserData, isLoading: isRoleLoading } = useDoc<Employee>(userDocRef);
-  
-  const role = currentUserData?.role;
+  useEffect(() => {
+    const user = sessionStorage.getItem('mockUser');
+    if (user) {
+        setRole(JSON.parse(user).role);
+    }
+    setIsLoading(false);
+  }, []);
 
-  if (isUserLoading || isRoleLoading) {
+  if (isLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>
   }
 
@@ -396,7 +397,6 @@ export default function DashboardPage() {
       case 'Employee':
         return <EmployeeDashboard />;
       default:
-        // Render employee dashboard or a generic one if role is not defined
         return <EmployeeDashboard />;
     }
   }
