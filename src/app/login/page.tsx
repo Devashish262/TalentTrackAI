@@ -24,14 +24,6 @@ import {
   FormMessage,
   FormDescription,
 } from '@/components/ui/form';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
@@ -84,7 +76,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <div className="w-full max-w-md space-y-6">
+      <div className="w-full max-w-md">
         <Card>
           <CardHeader className="text-center">
             <div className="mb-4 flex justify-center">
@@ -143,31 +135,6 @@ export default function LoginPage() {
               </form>
             </Form>
           </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-xl font-headline">Test Accounts</CardTitle>
-                <CardDescription>Use any of these accounts to log in. The password for all accounts is 'password'.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Role</TableHead>
-                            <TableHead>Email</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {mockUsers.map((user) => (
-                            <TableRow key={user.uid}>
-                                <TableCell className="font-medium">{user.role}</TableCell>
-                                <TableCell>{user.email}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </CardContent>
         </Card>
       </div>
     </div>
