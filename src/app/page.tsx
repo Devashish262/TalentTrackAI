@@ -128,7 +128,7 @@ export default function Home() {
                                 <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
                                     <div className="p-1 h-full">
                                     <Card className="flex flex-col justify-between h-full shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
-                                        <CardContent className="p-0 relative">
+                                        <CardHeader className="p-0 relative">
                                             {roleImage && (
                                                 <Image
                                                     src={roleImage.imageUrl}
@@ -140,16 +140,18 @@ export default function Home() {
                                                 />
                                             )}
                                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                                        </CardContent>
-                                        <CardHeader className="relative -mt-16 z-10 p-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="bg-primary/80 text-primary-foreground p-3 rounded-full border-4 border-background/50 backdrop-blur-sm">
-                                                    <Icon className="w-6 h-6" />
+                                            <div className="absolute bottom-0 left-0 p-4 z-10">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="bg-primary/80 text-primary-foreground p-3 rounded-full border-4 border-background/50 backdrop-blur-sm">
+                                                        <Icon className="w-6 h-6" />
+                                                    </div>
+                                                    <CardTitle className="font-headline text-xl text-white">{role.title}</CardTitle>
                                                 </div>
-                                                <CardTitle className="font-headline text-xl text-white">{role.title}</CardTitle>
                                             </div>
-                                             <CardDescription className="text-gray-300 dark:text-gray-300 pt-2 min-h-[60px]">{role.description}</CardDescription>
                                         </CardHeader>
+                                        <CardContent className="p-4">
+                                            <CardDescription className="text-muted-foreground min-h-[60px]">{role.description}</CardDescription>
+                                        </CardContent>
                                     </Card>
                                     </div>
                                 </CarouselItem>
