@@ -16,6 +16,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const roles = [
     {
@@ -57,7 +58,8 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background/95">
       <header className="sticky top-0 z-50 p-4 md:px-6 flex justify-between items-center bg-background/80 backdrop-blur-sm border-b">
         <Logo />
-        <nav className="flex gap-2">
+        <nav className="flex gap-2 items-center">
+            <ThemeToggle />
             <Button asChild>
                 <Link href="/login">Login</Link>
             </Button>

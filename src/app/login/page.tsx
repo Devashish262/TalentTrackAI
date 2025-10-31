@@ -30,6 +30,7 @@ import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { mockUsers } from '@/lib/mock-data';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -98,7 +99,10 @@ export default function LoginPage() {
              <p className="mt-2 text-xs">Default password is 'password'</p>
          </div>
       </div>
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12 relative">
+         <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
         <div className="mx-auto grid w-[350px] gap-6">
           <div className="grid gap-2 text-center">
             <h1 className="text-3xl font-bold font-headline">Login</h1>
