@@ -39,7 +39,7 @@ const chartData = [
 const chartConfig = {
   sentiment: {
     label: "Sentiment Score",
-    color: "hsl(var(--primary))",
+    color: "hsl(var(--chart-1))",
   },
 };
 
@@ -391,9 +391,8 @@ export default function DashboardPage() {
     switch(role) {
       case 'Management Admin':
       case 'Senior Manager':
-        return <ManagerAdminDashboard />;
       case 'HR Recruiter':
-        return <HRDashboard />;
+        return <ManagerAdminDashboard />;
       case 'Employee':
         return <EmployeeDashboard />;
       default:
@@ -424,5 +423,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    
