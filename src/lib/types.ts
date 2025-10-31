@@ -1,4 +1,5 @@
 
+
 export type Employee = {
   uid: string;
   name?: string;
@@ -13,8 +14,12 @@ export type Employee = {
 export type Candidate = {
   id: string;
   name: string;
-  status: "Pending" | "Interviewing" | "Offered" | "Rejected";
+  email: string;
+  status: "Application Received" | "Shortlisted" | "Interviewing" | "Offered" | "Rejected";
   role: string;
+  vacancy: string;
+  experience: number; // years
+  avatar: string;
 };
 
 export type AttendanceStatus = "Present" | "Leave" | "Absent";
@@ -54,3 +59,4 @@ export interface PerformanceRecord {
   managerNotes: string;
   projectOutcomes: string;
 }
+

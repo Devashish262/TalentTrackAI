@@ -1,4 +1,5 @@
 
+
 import type { Employee, PerformanceRecord, PayrollRecord, AttendanceRecord, Candidate, OpenPosition } from '@/lib/types';
 import { startOfToday, subDays } from 'date-fns';
 
@@ -15,12 +16,25 @@ export const mockUsers: Employee[] = [
 export const mockEmployees: Employee[] = mockUsers.filter(u => u.role !== 'Candidate');
 
 export let mockCandidates: Candidate[] = [
-  { id: "CAND-001", name: "Alice Johnson", status: "Interviewing", role: "Candidate" },
-  { id: "CAND-002", name: "Bob Williams", status: "Pending", role: "Candidate" },
-  { id: "CAND-003", name: "Charlie Brown", status: "Pending", role: "Candidate" },
-  { id: "CAND-004", name: "Diana Miller", status: "Rejected", role: "Candidate" },
-  { id: "CAND-005", name: "Ethan Davis", status: "Pending", role: "Candidate" },
+  { id: "CAND-001", name: "Alice Johnson", email: "alice.j@example.com", status: "Shortlisted", role: "Candidate", vacancy: "Senior React Developer", experience: 5, avatar: "https://picsum.photos/seed/cand1/40/40" },
+  { id: "CAND-002", name: "Bob Williams", email: "bob.w@example.com", status: "Application Received", role: "Candidate", vacancy: "Senior React Developer", experience: 4, avatar: "https://picsum.photos/seed/cand2/40/40" },
+  { id: "CAND-003", name: "Charlie Brown", email: "charlie.b@example.com", status: "Application Received", role: "Candidate", vacancy: "UX Designer", experience: 3, avatar: "https://picsum.photos/seed/cand3/40/40" },
+  { id: "CAND-004", name: "Diana Miller", email: "diana.m@example.com", status: "Rejected", role: "Candidate", vacancy: "Senior React Developer", experience: 6, avatar: "https://picsum.photos/seed/cand4/40/40" },
+  { id: "CAND-005", name: "Ethan Davis", email: "ethan.d@example.com", status: "Application Received", role: "Candidate", vacancy: "Product Manager", experience: 7, avatar: "https://picsum.photos/seed/cand5/40/40" },
+  { id: "CAND-006", name: "Fiona Garcia", email: "fiona.g@example.com", status: "Interviewing", role: "Candidate", vacancy: "Data Scientist", experience: 4, avatar: "https://picsum.photos/seed/cand6/40/40" },
+  { id: "CAND-007", name: "George Clark", email: "george.c@example.com", status: "Offered", role: "Candidate", vacancy: "DevOps Engineer", experience: 8, avatar: "https://picsum.photos/seed/cand7/40/40" },
+  { id: "CAND-008", name: "Hannah Rodriguez", email: "hannah.r@example.com", status: "Application Received", role: "Candidate", vacancy: "UX Designer", experience: 2, avatar: "https://picsum.photos/seed/cand8/40/40" },
+  { id: "CAND-009", name: "Ian Smith", email: "ian.s@example.com", status: "Shortlisted", role: "Candidate", vacancy: "Senior React Developer", experience: 7, avatar: "https://picsum.photos/seed/cand9/40/40" },
+  { id: "CAND-010", name: "Jane Wilson", email: "jane.w@example.com", status: "Rejected", role: "Candidate", vacancy: "Product Manager", experience: 5, avatar: "https://picsum.photos/seed/cand10/40/40" },
+  { id: "CAND-011", name: "Kevin Brown", email: "kevin.b@example.com", status: "Application Received", role: "Candidate", vacancy: "Data Scientist", experience: 3, avatar: "https://picsum.photos/seed/cand11/40/40" },
+  { id: "CAND-012", name: "Laura Taylor", email: "laura.t@example.com", status: "Interviewing", role: "Candidate", vacancy: "UX Designer", experience: 5, avatar: "https://picsum.photos/seed/cand12/40/40" },
+  { id: "CAND-013", name: "Mike Anderson", email: "mike.a@example.com", status: "Application Received", role: "Candidate", vacancy: "Senior React Developer", experience: 3, avatar: "https://picsum.photos/seed/cand13/40/40" },
+  { id: "CAND-014", name: "Nancy Moore", email: "nancy.m@example.com", status: "Application Received", role: "Candidate", vacancy: "DevOps Engineer", experience: 6, avatar: "https://picsum.photos/seed/cand14/40/40" },
+  { id: "CAND-015", name: "Oliver King", email: "oliver.k@example.com", status: "Shortlisted", role: "Candidate", vacancy: "Product Manager", experience: 9, avatar: "https://picsum.photos/seed/cand15/40/40" },
+  { id: "CAND-016", name: "Pam Hall", email: "pam.h@example.com", status: "Application Received", role: "Candidate", vacancy: "Senior React Developer", experience: 2, avatar: "https://picsum.photos/seed/cand16/40/40" },
+  { id: "CAND-017", name: "Quincy Adams", email: "quincy.a@example.com", status: "Application Received", role: "Candidate", vacancy: "Data Scientist", experience: 5, avatar: "https://picsum.photos/seed/cand17/40/40" },
 ];
+
 
 const today = startOfToday();
 export let mockInitialAttendance: AttendanceRecord[] = [
