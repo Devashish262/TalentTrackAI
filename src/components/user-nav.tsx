@@ -13,19 +13,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { Employee } from '@/lib/types';
+import { mockUsers } from '@/lib/mock-data';
 
 export function UserNav() {
-  const userAvatar = PlaceHolderImages.find(p => p.id === 'avatar-1');
   const router = useRouter();
-  const [email, setEmail] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<Employee | null>(null);
 
   useEffect(() => {
-    const mockUser = sessionStorage.getItem('mockUser');
-    if (mockUser) {
-        setEmail(JSON.parse(mockUser).email);
+    const mockUserStr = sessionStorage.getItem('mockUser');
+    if (mockUserStr) {
+        const partialUser: Partial<Employee> = JSON.parse(mockUserStr);
+        // Find the full user object from mock data to get avatar etc.
+        const fullUser = mockUsers.find(u => u.uid === partialUser.uid);
+        setCurrentUser(fullUser || null);
     }
   }, []);
 
@@ -34,24 +37,26 @@ export function UserNav() {
     router.push('/login');
   };
 
-  if (!email) {
+  if (!currentUser) {
     return null;
   }
+  
+  const { name, email, avatar } = currentUser;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9 border">
-            {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User avatar" data-ai-hint={userAvatar.imageHint} />}
-            <AvatarFallback>{email.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+            {avatar && <AvatarImage src={avatar} alt={name || 'User avatar'} />}
+            <AvatarFallback>{name ? name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">My Account</p>
+            <p className="text-sm font-medium leading-none">{name || 'My Account'}</p>
             <p className="text-xs leading-none text-muted-foreground">
               {email}
             </p>
@@ -74,3 +79,5 @@ export function UserNav() {
     </DropdownMenu>
   );
 }
+
+    

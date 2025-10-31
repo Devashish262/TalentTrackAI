@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
 import type { Candidate, Employee, AttendanceRecord, OpenPosition } from "@/lib/types";
-import { mockEmployees, mockInitialAttendance, mockCandidates, mockOpenPositions } from "@/lib/mock-data";
+import { mockEmployees, mockInitialAttendance, mockCandidates, mockOpenPositions, mockUsers } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
 import {
   Dialog,
@@ -273,9 +273,11 @@ const EmployeeDashboard = () => {
     const { toast } = useToast();
 
     useEffect(() => {
-        const user = sessionStorage.getItem('mockUser');
-        if (user) {
-            setEmployee(JSON.parse(user));
+        const userStr = sessionStorage.getItem('mockUser');
+        if (userStr) {
+            const user: Employee = JSON.parse(userStr);
+            const fullUser = mockUsers.find(u => u.uid === user.uid);
+            setEmployee(fullUser || null);
         }
     }, []);
 
@@ -298,13 +300,15 @@ const EmployeeDashboard = () => {
         });
     };
 
-    const employeeAvatar = PlaceHolderImages.find(p => p.id === 'avatar-4');
+    const employeeAvatar = useMemo(() => {
+        return PlaceHolderImages.find(p => p.id === `avatar-${employee?.uid}`);
+    }, [employee]);
 
     return (
     <div className="grid gap-6">
         <Card className="flex items-center p-6 gap-6">
             <Avatar className="h-20 w-20 border-2 border-primary">
-                {employeeAvatar && <AvatarImage src={employeeAvatar.imageUrl} alt={employee?.name || ""} data-ai-hint={employeeAvatar.imageHint} />}
+                {employee?.avatar && <AvatarImage src={employee.avatar} alt={employee.name || ""} />}
                 <AvatarFallback className="text-2xl"><User /></AvatarFallback>
             </Avatar>
             <div>
@@ -405,8 +409,9 @@ export default function DashboardPage() {
   const getDescriptionByRole = () => {
      switch(role) {
       case 'Management Admin':
-      case 'Senior Manager':
         return "Welcome back! Here's a summary of your organization.";
+      case 'Senior Manager':
+        return "Welcome back! Here's a summary of your team and organization.";
       case 'HR Recruiter':
         return "Welcome back! Here's a summary of your recruitment and workforce activity.";
       case 'Employee':
@@ -425,3 +430,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
