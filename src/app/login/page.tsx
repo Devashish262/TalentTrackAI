@@ -29,8 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useAuth, initiateEmailSignIn } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { mockUsers } from '@/lib/mock-data'; // Using mock data for login
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -42,7 +41,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,24 +54,29 @@ export default function LoginPage() {
     setIsLoading(true);
     setError(null);
     
+    // Simulate a network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
-      // onAuthStateChanged in the provider will handle the user state
-      // and the layout will redirect to the dashboard
-      toast({
-        title: 'Login Successful',
-        description: `Welcome back!`,
-      });
-      // The session storage is now handled by the browser's indexedDB via firebase
-      router.push('/dashboard');
-    } catch (e: any) {
-      const errorCode = e.code;
-      if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password' || errorCode === 'auth/invalid-credential') {
-        setError('Invalid credentials. Please use one of the test accounts.');
+      const foundUser = mockUsers.find(user => user.email === values.email);
+      
+      // Simple password check for the mock scenario
+      if (foundUser && values.password === 'password') {
+        // Store mock user info in session storage to simulate a logged-in state
+        sessionStorage.setItem('mockUser', JSON.stringify(foundUser));
+        
+        toast({
+          title: 'Login Successful',
+          description: `Welcome back, ${foundUser.name}!`,
+        });
+        
+        router.push('/dashboard');
       } else {
-        setError('An unexpected error occurred. Please try again.');
-        console.error(e);
+        setError('Invalid credentials. Please use one of the test accounts.');
       }
+    } catch (e: any) {
+      setError('An unexpected error occurred. Please try again.');
+      console.error(e);
     } finally {
       setIsLoading(false);
     }

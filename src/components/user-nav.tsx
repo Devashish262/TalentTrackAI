@@ -26,13 +26,17 @@ export function UserNav() {
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    if (auth.currentUser) {
+    const mockUser = sessionStorage.getItem('mockUser');
+    if (mockUser) {
+        setEmail(JSON.parse(mockUser).email);
+    } else if (auth.currentUser) {
       setEmail(auth.currentUser.email);
     }
   }, [auth.currentUser]);
 
   const handleLogout = async () => {
     try {
+        sessionStorage.removeItem('mockUser');
         await signOut(auth);
         router.push('/login');
     } catch (error) {

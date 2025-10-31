@@ -55,34 +55,43 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const { user: authUser, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const [role, setRole] = useState<UserRole | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
+     // If using mock auth, get UID from session storage
+    if (typeof window !== 'undefined' && sessionStorage.getItem('mockUser')) {
+        const mockUser = JSON.parse(sessionStorage.getItem('mockUser')!);
+        if (firestore && mockUser?.uid) {
+            return doc(firestore, 'users', mockUser.uid);
+        }
+    }
     if (!firestore || !authUser) return null;
     return doc(firestore, 'users', authUser.uid);
   }, [firestore, authUser]);
 
   const { data: userData, isLoading: isUserDataLoading } = useDoc<Employee>(userDocRef);
-  const role = userData?.role as UserRole | null;
   
   const [navItems, setNavItems] = useState<typeof allNavItems>([]);
   
   useEffect(() => {
-    if (!isUserLoading && !authUser) {
+    const mockUser = sessionStorage.getItem('mockUser');
+    if (!isUserLoading && !authUser && !mockUser) {
       router.push('/login');
     }
   }, [isUserLoading, authUser, router]);
 
   useEffect(() => {
-    if (role) {
-      const allowedNavItems = allNavItems.filter(item => item.roles.includes(role));
+    const userRole = userData?.role as UserRole | null;
+    if (userRole) {
+      setRole(userRole);
+      const allowedNavItems = allNavItems.filter(item => item.roles.includes(userRole));
       setNavItems(allowedNavItems);
       
-      // Redirect if candidate is on the wrong page
-      if (role === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
+      if (userRole === 'Candidate' && !pathname.startsWith('/dashboard/screening')) {
           router.push('/dashboard/screening');
       }
     }
-  }, [role, router, pathname]);
+  }, [userData, router, pathname]);
 
 
   if (isUserLoading || isUserDataLoading || !role) {
