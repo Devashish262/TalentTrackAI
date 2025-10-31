@@ -134,7 +134,7 @@ export default function CandidatesPage() {
           activeStatus={statusFilter}
           onStatusChange={setStatusFilter}
           activeVacancy={vacancyFilter}
-          onVacancyChange={setVacancyChange}
+          onVacancyChange={setVacancyFilter}
         />
       </div>
       <div className="space-y-6">
