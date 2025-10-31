@@ -1,3 +1,4 @@
+
 export type Employee = {
   uid: string;
   name?: string;
@@ -6,6 +7,7 @@ export type Employee = {
   title?: string;
   department?: string;
   avatar?: string;
+  feedback?: string;
 };
 
 export type Candidate = {

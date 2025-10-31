@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { Briefcase, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck, Loader2 } from "lucide-react";
+import { Briefcase, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck, Loader2, MessageSquare } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SentimentAnalysisCard } from "./sentiment-analysis-card";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 
 const ManagerAdminDashboard = () => {
@@ -265,6 +269,8 @@ const HRDashboard = () => {
 
 const EmployeeDashboard = () => {
     const [employee, setEmployee] = useState<Employee | null>(null);
+    const [feedback, setFeedback] = useState("");
+    const { toast } = useToast();
 
     useEffect(() => {
         const user = sessionStorage.getItem('mockUser');
@@ -272,6 +278,25 @@ const EmployeeDashboard = () => {
             setEmployee(JSON.parse(user));
         }
     }, []);
+
+    const handleFeedbackSubmit = () => {
+        if (!feedback.trim()) {
+            toast({
+                variant: 'destructive',
+                title: 'Feedback cannot be empty',
+                description: 'Please write something before submitting.',
+            });
+            return;
+        }
+        // In a real app, this would send to a database.
+        // Here, we just simulate the anonymous submission.
+        console.log("Anonymous feedback submitted:", feedback);
+        setFeedback("");
+        toast({
+            title: 'Feedback Submitted',
+            description: 'Thank you! Your anonymous feedback has been received.',
+        });
+    };
 
     const employeeAvatar = PlaceHolderImages.find(p => p.id === 'avatar-4');
 
@@ -318,6 +343,30 @@ const EmployeeDashboard = () => {
                 </CardContent>
             </Card>
         </div>
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline flex items-center gap-2">
+                    <MessageSquare />
+                    Submit Anonymous Feedback
+                </CardTitle>
+                <CardDescription>
+                    Share your thoughts, suggestions, or concerns with HR. Your submission is completely anonymous.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="feedback-textarea">Your Feedback</Label>
+                    <Textarea
+                        id="feedback-textarea"
+                        placeholder="What's on your mind? (e.g., thoughts on workload, company culture, or suggestions for improvement)"
+                        rows={5}
+                        value={feedback}
+                        onChange={(e) => setFeedback(e.target.value)}
+                    />
+                </div>
+                <Button onClick={handleFeedbackSubmit}>Submit Anonymously</Button>
+            </CardContent>
+        </Card>
     </div>
     )
 };
