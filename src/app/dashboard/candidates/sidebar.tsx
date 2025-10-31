@@ -16,11 +16,12 @@ interface CandidatesSidebarProps {
   onStatusChange: (status: CandidateStatus | "All") => void;
   activeVacancy: string;
   onVacancyChange: (vacancy: string) => void;
+  onAddCandidateClick: () => void;
 }
 
 const statusFilters: (CandidateStatus | "All")[] = ["All", "Application Received", "Shortlisted", "Rejected"];
 
-export function CandidatesSidebar({ candidates, activeStatus, onStatusChange, activeVacancy, onVacancyChange }: CandidatesSidebarProps) {
+export function CandidatesSidebar({ candidates, activeStatus, onStatusChange, activeVacancy, onVacancyChange, onAddCandidateClick }: CandidatesSidebarProps) {
 
   const statusCounts = useMemo(() => {
     return statusFilters.reduce((acc, status) => {
@@ -46,7 +47,7 @@ export function CandidatesSidebar({ candidates, activeStatus, onStatusChange, ac
         <h2 className="text-xl font-bold font-headline">Candidates</h2>
       </div>
 
-      <Button size="lg" className="w-full bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white dark:text-white">
+      <Button onClick={onAddCandidateClick} size="lg" className="w-full bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white dark:text-white">
         <Plus className="mr-2 h-5 w-5" /> Add Candidate
       </Button>
       
