@@ -10,38 +10,21 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { Briefcase, TrendingUp, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck, Loader2 } from "lucide-react";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Briefcase, Users, User, CheckCircle, Clock, CalendarOff, UserCheck, FileText, UserPlus, ShieldCheck, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Badge } from "@/components/ui/badge";
 import type { Candidate, Employee, AttendanceRecord, OpenPosition } from "@/lib/types";
 import { mockEmployees, mockInitialAttendance, mockCandidates, mockOpenPositions } from "@/lib/mock-data";
 import { isSameDay, startOfToday } from "date-fns";
-import Link from 'next/link';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SentimentAnalysisCard } from "./sentiment-analysis-card";
 
-const chartData = [
-  { month: "January", sentiment: 85 },
-  { month: "February", sentiment: 88 },
-  { month: "March", sentiment: 82 },
-  { month: "April", sentiment: 90 },
-  { month: "May", sentiment: 92 },
-  { month: "June", sentiment: 89 },
-];
-
-const chartConfig = {
-  sentiment: {
-    label: "Sentiment Score",
-    color: "hsl(var(--chart-1))",
-  },
-};
 
 const ManagerAdminDashboard = () => {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -115,39 +98,7 @@ const ManagerAdminDashboard = () => {
         </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-1">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Employee Sentiment Analysis</CardTitle>
-            <CardDescription>
-              Monthly sentiment scores based on anonymous feedback.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={chartConfig} className="h-[250px] w-full">
-              <RechartsBarChart accessibilityLayer data={chartData}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  tickMargin={10}
-                  axisLine={false}
-                  tickFormatter={(value) => value.slice(0, 3)}
-                />
-                <YAxis
-                    domain={[50, 100]}
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={10}
-                 />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="dot" />}
-                />
-                <Bar dataKey="sentiment" fill="var(--color-sentiment)" radius={4} />
-              </RechartsBarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        <SentimentAnalysisCard />
       </div>
     </>
     )
@@ -244,7 +195,7 @@ const HRDashboard = () => {
           </CardContent>
         </Card>
       </div>
-      <div className="grid gap-4 lg:grid-cols-1">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
             <CardHeader>
                 <CardTitle className="font-headline">Recent Activity</CardTitle>
@@ -282,6 +233,7 @@ const HRDashboard = () => {
                 </div>
             </CardContent>
         </Card>
+        <SentimentAnalysisCard />
       </div>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
@@ -391,8 +343,9 @@ export default function DashboardPage() {
     switch(role) {
       case 'Management Admin':
       case 'Senior Manager':
-      case 'HR Recruiter':
         return <ManagerAdminDashboard />;
+      case 'HR Recruiter':
+        return <HRDashboard />;
       case 'Employee':
         return <EmployeeDashboard />;
       default:
