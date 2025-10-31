@@ -7,8 +7,8 @@ export const mockUsers: Employee[] = [
   { uid: '3', name: 'Team Manager', email: 'manager@example.com', role: 'Senior Manager', title: 'Engineering Manager', department: 'Engineering', avatar: 'https://picsum.photos/seed/3/40/40' },
   { uid: '4', name: 'Dev Person', email: 'employee@example.com', role: 'Employee', title: 'Software Engineer', department: 'Engineering', avatar: 'https://picsum.photos/seed/4/40/40' },
   { uid: '5', name: 'Test Candidate', email: 'candidate@example.com', role: 'Candidate', title: 'Applicant', department: 'N/A', avatar: 'https://picsum.photos/seed/5/40/40' },
-  { uid: '6', name: 'Present Employee', email: 'present@example.com', role: 'Employee', title: 'QA Tester', department: 'Engineering', avatar: 'https://picsum.photos/seed/6/40/40' },
-  { uid: '7', name: 'Absent Employee', email: 'absent@example.com', role: 'Employee', title: 'Designer', department: 'Design', avatar: 'https://picsum.photos/seed/7/40/40' },
+  { uid: '6', name: 'Grace Hopper', email: 'present@example.com', role: 'Employee', title: 'QA Tester', department: 'Engineering', avatar: 'https://picsum.photos/seed/6/40/40' },
+  { uid: '7', name: 'Alan Turing', email: 'absent@example.com', role: 'Employee', title: 'Designer', department: 'Design', avatar: 'https://picsum.photos/seed/7/40/40' },
 ];
 
 export const mockEmployees: Employee[] = mockUsers.filter(u => u.role !== 'Candidate');
@@ -24,13 +24,13 @@ export let mockCandidates: Candidate[] = [
 const today = startOfToday();
 export let mockInitialAttendance: AttendanceRecord[] = [
   // --- Verified Records for different users ---
-  { id: 'att_today1', userId: '6', userName: 'Present Employee', date: today, status: 'Present', verified: true },
-  { id: 'att_today2', userId: '7', userName: 'Absent Employee', date: today, status: 'Absent', verified: true },
+  { id: 'att_today1', userId: '6', userName: 'Grace Hopper', date: today, status: 'Present', verified: true },
+  { id: 'att_today2', userId: '7', userName: 'Alan Turing', date: today, status: 'Absent', verified: true },
   { id: 'att_today3', userId: '3', userName: 'Team Manager', date: today, status: 'Leave', verified: true },
   
   // Previous days
   { id: 'att1', userId: '4', userName: 'Dev Person', date: subDays(today, 5), status: 'Present', verified: true },
-  { id: 'att2', userId: '6', userName: 'Present Employee', date: subDays(today, 4), status: 'Present', verified: true },
+  { id: 'att2', userId: '6', userName: 'Grace Hopper', date: subDays(today, 4), status: 'Present', verified: true },
   { id: 'att3', userId: '3', userName: 'Team Manager', date: subDays(today, 3), status: 'Leave', verified: true },
   { id: 'att4', userId: '2', userName: 'HR Person', date: subDays(today, 2), status: 'Present', verified: true },
 
