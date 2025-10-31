@@ -25,8 +25,8 @@ export function LandingPageHeader() {
                         key={item.href}
                         href={item.href} 
                         className={cn(
-                            "text-sm font-medium hover:text-primary transition-colors",
-                            pathname === item.href ? "text-primary" : "text-muted-foreground"
+                            "text-sm font-bold hover:text-primary/80 transition-colors",
+                            pathname === item.href ? "text-primary" : "text-foreground"
                         )}
                     >
                         {item.label}
